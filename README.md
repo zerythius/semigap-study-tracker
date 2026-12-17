@@ -1,2 +1,89 @@
-# semigap-study-tracker
-A lightweight Python CLI application to log, track, and summarize daily study sessions with safe JSON storage.
+# Semigap Study Tracker
+
+A lightweight Python CLI application to log, track, and summarize daily study sessions across university coursework and UTBK/semigap preparation—built with a focus on clean logic, input validation, and safe JSON persistence.
+
+## Features
+
+- **Add Study Sessions:** Log date (defaults to today), category, subject/topic, duration in minutes, and optional notes.
+- **View Study History:** Display all recorded sessions clearly with unique IDs.
+- **Study Summary:** Aggregate total study sessions, total time, and per-category breakdown.
+- **Input Validation & Normalization:**
+  - Safe ID generation (`max_id + 1`) to avoid ID collisions after deletions.
+  - Category normalization (`.strip()` and `.title()`) so `"utbk"` and `"UTBK"` stay unified.
+  - Strict duration bounds (`1–720` minutes) and calendar-valid `YYYY-MM-DD` dates.
+- **Safe JSON Storage:** Automatically initializes `data/data.json` on first run and creates a `.bak` backup instead of overwriting data if JSON corruption occurs.
+
+## Architecture
+
+```text
+src/main.py (CLI & Core Validation)  <--->  src/storage.py (Safe JSON I/O & Backup)
+                                                    |
+                                                    v
+                                            data/data.json (Local Storage)
+```
+
+- `src/storage.py` handles file existence checks, UTF-8 JSON serialization, and corruption backups (`CorruptedStorageError`).
+- `src/main.py` separates pure validation/aggregation helpers (`generate_next_id`, `normalize_category`, `validate_duration`, `validate_date`, `calculate_summary`) from the interactive terminal loop (`run_cli`).
+
+## Tech Stack
+
+- **Language:** Python 3.10+ (Standard Library: `json`, `datetime`, `pathlib`, `shutil`)
+- **Testing:** `pytest`
+
+## Getting Started
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/zerythius/semigap-study-tracker.git
+   cd semigap-study-tracker
+   ```
+
+2. **Create and activate a virtual environment**
+   ```bash
+   python -m venv .venv
+   # Windows (PowerShell)
+   .\.venv\Scripts\Activate.ps1
+   # macOS / Linux
+   source .venv/bin/activate
+   ```
+
+3. **Install development/test dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Run the application**
+   ```bash
+   python src/main.py
+   ```
+
+5. **Run unit tests**
+   ```bash
+   pytest
+   ```
+
+## Project Structure
+
+```text
+semigap-study-tracker/
+├── src/
+│   ├── __init__.py
+│   ├── main.py          # Interactive CLI, input validation, and summary logic
+│   └── storage.py       # Safe JSON load/save and .bak corruption recovery
+├── tests/
+│   └── test_tracker.py  # Unit tests for logic, validation, and JSON recovery
+├── .gitignore
+├── LICENSE
+├── README.md
+└── requirements.txt
+```
+
+## What I Learned
+
+- Why `len(data) + 1` breaks unique ID generation after deletions, and how `max_id + 1` prevents collisions.
+- How separating storage I/O (`storage.py`) from validation and aggregation logic (`main.py`) makes code testable with `pytest`.
+- Why silent fallback on `JSONDecodeError` risks permanent data loss, and how automatic `.bak` backups protect user data.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

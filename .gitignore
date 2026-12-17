@@ -1,0 +1,29 @@
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Local study logs and backups (keep personal data out of Git)
+data/
+*.json.bak
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
