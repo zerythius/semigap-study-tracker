@@ -1,4 +1,18 @@
 # Semigap Study Tracker
+## Web v2.0 (in development)
+
+The Next.js App Router lives in `src/app`. The Python CLI remains available below.
+Use Node.js 24 and npm from the repository root.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000. Run `npm run lint`, `npm run typecheck` and `npm run build` before committing. Use `npm start` to serve the production build.
+
+## Python CLI
+
 
 A lightweight Python CLI application to log, track, and summarize daily study sessions across university coursework and UTBK/semigap preparation—built with a focus on clean logic, input validation, and safe JSON persistence.
 
