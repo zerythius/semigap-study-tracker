@@ -1,3 +1,4 @@
+import { TimerProvider } from "@/features/timer/controller";
 import { SessionActions } from "@/features/sessions/actions";
 import { StudyProvider } from "@/providers/study-provider";
 import { GeistSans } from "geist/font/sans";
@@ -17,9 +18,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="id">
       <body className={GeistSans.className}>
         <StudyProvider>
-          <SessionActions>
-            <Shell>{children}</Shell>
-          </SessionActions>
+          <TimerProvider>
+            <SessionActions>
+              <Shell>{children}</Shell>
+            </SessionActions>
+          </TimerProvider>
         </StudyProvider>
       </body>
     </html>

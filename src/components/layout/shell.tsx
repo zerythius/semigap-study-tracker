@@ -1,5 +1,6 @@
 "use client";
 
+import { TimerIndicator } from "@/features/timer/controller";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
@@ -70,8 +71,13 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
           <span className="mobile-brand">Semigap</span>
           <span className="crumb">Study Tracker</span>
-          <button className="demo" onClick={() => dialog.current?.showModal()}>
-            <Info size={15} /> Tentang statistik
+          <TimerIndicator />
+          <button
+            aria-label="Tentang statistik"
+            className="demo"
+            onClick={() => dialog.current?.showModal()}
+          >
+            <Info size={15} /> <span>Tentang statistik</span>
           </button>
         </header>
         <main id="content" tabIndex={-1}>

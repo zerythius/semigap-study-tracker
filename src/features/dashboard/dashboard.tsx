@@ -3,7 +3,8 @@ import { AddSession } from "@/features/sessions/actions";
 import { CalendarDays, Target, Flame, BookOpen, Clock3 } from "lucide-react";
 import type { StudyData } from "@/domain/study";
 import { duration, localDay, summarize } from "./statistics";
-import { Charts, Selector } from "./charts";
+import { Charts } from "./charts";
+import { Selector } from "@/components/ui/selector";
 
 function Counter({ value }: { value: number }) {
   const [number, setNumber] = useState(0);

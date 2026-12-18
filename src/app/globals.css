@@ -752,3 +752,64 @@ main > h1 {
     display: none;
   }
 }
+
+.live-timer,
+.timer-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.live-timer {
+  margin-left: auto;
+  color: var(--color-accent);
+  background: #233020;
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.live-timer + .demo {
+  margin-left: 4px;
+}
+.timer-note {
+  position: fixed;
+  top: 82px;
+  right: 4%;
+  z-index: 5;
+  background: #21272e;
+  border: 1px solid #404852;
+  box-shadow: 0 8px 22px #0005;
+  border-radius: 15px;
+  padding: 4px 4px 4px 14px;
+  max-width: 92vw;
+}
+.timer-note button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+@media (max-width: 760px) {
+  .live-timer + .demo span {
+    display: none;
+  }
+  .live-timer + .demo {
+    width: 35px;
+    justify-content: center;
+    margin: 0;
+  }
+  .live-timer {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .timer-note {
+    top: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 395px) {
+  .live-timer span {
+    display: none;
+  }
+}

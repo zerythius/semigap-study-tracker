@@ -13,6 +13,7 @@ import {
   SessionConflict,
   type Change,
 } from "@/features/sessions/model";
+import { transition, type TimerAction } from "@/features/timer/model";
 import { newStudyData } from "@/domain/defaults";
 import type { StudyData } from "@/domain/study";
 import {
@@ -25,7 +26,7 @@ import { UnreadableStudyData } from "@/storage/repository";
 export type Ready = {
   status: "ready";
   data: StudyData;
-  commit: (change: Change) => Promise<void>;
+  commit: (change: Change | TimerAction) => Promise<void>;
 };
 type State = { status: "loading" } | Ready | { status: "error"; raw?: string };
 const StudyContext = createContext<State>({ status: "loading" });
@@ -45,10 +46,13 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       latest = data;
       setState({ status: "ready", data, commit });
     }
-    async function commit(change: Change) {
+    async function commit(change: Change | TimerAction) {
       if (!repository || !latest || busy || writer.current !== commit)
         throw new SessionConflict();
-      const next = applyChange(latest, change);
+      const next =
+        change.kind === "timer"
+          ? transition(latest, change)
+          : applyChange(latest, change);
       const before = revision;
       busy = true;
       try {

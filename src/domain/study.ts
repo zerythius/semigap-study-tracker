@@ -27,6 +27,8 @@ const goal = z.strictObject({
 });
 
 const timer = z.strictObject({
+  firstStartedAt: z.int().nonnegative().optional(),
+  remainderMs: z.int().min(0).max(999).optional(),
   id: z.uuid(), categoryId: label, subject: label,
   mode: z.enum(["pomodoro", "stopwatch"]),
   phase: z.enum(["focus", "short-break", "long-break"]),
