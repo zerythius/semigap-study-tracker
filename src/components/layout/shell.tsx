@@ -1,0 +1,95 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { useRef, useState, type ReactNode } from "react";
+import {
+  BookOpen,
+  Info,
+  LayoutDashboard,
+  Monitor,
+  PanelLeft,
+  Settings2,
+  Timer,
+  X,
+} from "lucide-react";
+
+const routes = [
+  { path: "/", title: "Ringkasan", icon: LayoutDashboard },
+  { path: "/focus", title: "Fokus", icon: Timer },
+  { path: "/sessions", title: "Sesi", icon: BookOpen },
+  { path: "/settings", title: "Pengaturan", icon: Settings2 },
+];
+
+export function Shell({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const [compact, setCompact] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <div className={compact ? "shell compact" : "shell"}>
+      <a href="#content" className="skip">
+        Lewati navigasi
+      </a>
+      <aside>
+        <div className="brand">
+          <span className="logo" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>Semigap</span>
+        </div>
+        <nav aria-label="Utama">
+          {routes.map(({ path: url, title, icon: Icon }) => (
+            <Link
+              key={url}
+              href={url}
+              aria-label={title}
+              title={title}
+              aria-current={url === path ? "page" : undefined}
+            >
+              <Icon size={20} />
+              <span>{title}</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="device">
+          <Monitor size={18} />
+          <span>Penyimpanan lokal</span>
+        </div>
+      </aside>
+      <div className="workspace">
+        <header>
+          <button
+            className="rail-toggle"
+            aria-label="Label navigasi"
+            aria-expanded={!compact}
+            onClick={() => setCompact(!compact)}
+          >
+            <PanelLeft size={19} />
+          </button>
+          <span className="mobile-brand">Semigap</span>
+          <span className="crumb">Study Tracker</span>
+          <button className="demo" onClick={() => dialog.current?.showModal()}>
+            <Info size={15} /> Data contoh
+          </button>
+        </header>
+        <main id="content" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+      <dialog ref={dialog} aria-labelledby="demo-title">
+        <form method="dialog">
+          <button aria-label="Tutup">
+            <X size={20} />
+          </button>
+          <h2 id="demo-title">Tentang data contoh</h2>
+          <p>
+            Angka di sini hanya untuk pratinjau tampilan. Halaman ini tidak
+            membaca atau mengubah catatan belajarmu.
+          </p>
+        </form>
+      </dialog>
+    </div>
+  );
+}

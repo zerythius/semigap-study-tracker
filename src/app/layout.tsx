@@ -1,3 +1,5 @@
+import { GeistSans } from "geist/font/sans";
+import { Shell } from "@/components/layout/shell";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -10,7 +12,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body className={GeistSans.className}>
+        <Shell>{children}</Shell>
+      </body>
     </html>
   );
 }
