@@ -40,6 +40,15 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   const [dataset, setDataset] = useState(0);
   const writer = useRef<Ready["commit"] | null>(null);
   useEffect(() => {
+    const replacements =
+      typeof BroadcastChannel === "function"
+        ? new BroadcastChannel(storageKey + ":replacement")
+        : null;
+    if (replacements)
+      replacements.onmessage = () => {
+        setDataset((n) => n + 1);
+        void refresh();
+      };
     let revision = 0;
     let repository: LocalStorageRepository | undefined;
     let latest: StudyData | undefined;
@@ -61,11 +70,13 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       busy = true;
       try {
         await repository.save(next);
-        if (revision === before) {
-          publish(next);
+        if (revision === before) publish(next);
+        if (writer.current === commit) {
           // Clear old drafts and undo history only after replacement succeeds.
-          if (change.kind === "settings" && change.action === "import")
+          if (change.kind === "settings" && change.action === "import") {
             setDataset((n) => n + 1);
+            replacements?.postMessage("reset");
+          }
         }
       } catch (error) {
         if (error instanceof StorageConflict) await refresh();
@@ -97,6 +108,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", sync);
     window.addEventListener("pageshow", refresh);
     return () => {
+      replacements?.close();
       writer.current = null;
       revision++;
       window.removeEventListener("storage", sync);

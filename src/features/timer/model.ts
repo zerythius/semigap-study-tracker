@@ -94,6 +94,7 @@ export function transition(data: StudyData, cmd: TimerAction): StudyData {
           activeTimer: {
             ...t,
             status: "paused",
+            pausedAt: now,
             startedAt: null,
             accumulatedSeconds: Math.floor(elapsed / 1000),
             remainderMs: elapsed % 1000,
@@ -103,7 +104,12 @@ export function transition(data: StudyData, cmd: TimerAction): StudyData {
         if (t.status !== "paused") throw new Error("Not paused");
         return {
           ...data,
-          activeTimer: { ...t, status: "running", startedAt: now },
+          activeTimer: {
+            ...t,
+            status: "running",
+            startedAt: now,
+            pausedAt: undefined,
+          },
         };
       case "expire":
         throw new Error("Deadline not reached");
@@ -121,7 +127,9 @@ export function transition(data: StudyData, cmd: TimerAction): StudyData {
   const end =
     expired && t.startedAt !== null
       ? now - (elapsed - durationSeconds * 1000)
-      : now;
+      : t.status === "paused"
+        ? (t.pausedAt ?? now)
+        : now;
   const endedAt = new Date(end).toISOString();
   const savedAt = new Date(now).toISOString();
   return {

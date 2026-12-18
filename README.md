@@ -111,7 +111,7 @@ Dates are calendar dates, independent of UTC audit timestamps.
 Create one LocalStorageRepository per client after mount. Call load() first.
 Only null means a fresh start. On a decode error preserve UnreadableStudyData.raw from the original value
 at `semigap:study-data` and offer a raw backup. Never auto-save defaults.
-On StorageConflict reload before editing again. The snapshot check detects stale
+On StorageConflict reload before editing again. Where available, Web Locks serialize writes and BroadcastChannel invalidates drafts after imports. The snapshot check detects stale
 tabs but cannot guarantee atomic writes across browsers or tabs. Surface quota
 and permission failures without reporting success.
 
@@ -119,3 +119,37 @@ importBackup(text) returns a replacement preview for CLI arrays or v2 JSON.
 CLI IDs become UUIDs. Export the current state with exportBackup(data) and
 confirm replacement before save(preview). In Settings, export a backup first.
 Import replaces all data and is disabled while a timer is active.
+
+### Production checks
+
+Use Node 24 and Python 3.12. Run from the repository root.
+
+```sh
+npm ci
+python -m pip install -r requirements.txt -r tests/requirements-browser.txt
+python -m playwright install --with-deps chromium firefox webkit
+npm run lint
+npm run typecheck
+npm test
+python -m pytest -q
+npm run build
+npm start -- -H 127.0.0.1 -p 3388
+```
+
+In another terminal, run each browser against the local production server.
+
+```sh
+python tests/browser.py chromium
+python tests/browser.py firefox
+python tests/browser.py webkit
+```
+
+These checks use isolated browser contexts and synthetic data. They exercise
+keyboard focus, a reduced-motion viewport, session changes, timer recovery,
+settings and cross-tab replacement. axe-core checks the dashboard, editor,
+session log, timer and settings at 320, 390 and 1440 CSS pixels. Manual
+screen-reader and real-device checks are still useful before a public release.
+
+The initial dashboard defers Recharts until the selected period contains data.
+For a comparable Lighthouse run use an empty profile and the production server.
+Record the profile and data state alongside any scores.

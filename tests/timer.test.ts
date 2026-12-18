@@ -126,3 +126,22 @@ it("saves instead of losing a focus period when a late pause races expiry", () =
     1500,
   );
 });
+
+it("credits the last active day when a paused timer is saved after midnight", () => {
+  const paused = step(begin({ mode: "stopwatch" }), "pause", 61000);
+  const restored = studySchema.parse(JSON.parse(JSON.stringify(paused)));
+  const result = step(restored, "finish", 3600000);
+  expect(result.sessions[0]).toMatchObject({
+    date: "2026-12-18",
+    durationSeconds: 61,
+    endedAt: new Date(start + 61000).toISOString(),
+  });
+});
+it("rejects a backup that reuses a logged session ID for a timer", () => {
+  const running = begin();
+  const done = step(running, "finish", 61000);
+  expect(
+    studySchema.safeParse({ ...done, activeTimer: running.activeTimer })
+      .success,
+  ).toBe(false);
+});

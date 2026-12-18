@@ -14,7 +14,14 @@ export class StorageConflict extends Error {
 export class LocalStorageRepository implements StudyRepository {
   private snapshot: string | null | undefined;
 
-  constructor(private readonly store: Store = window.localStorage) {}
+  constructor(
+    private readonly store: Store = window.localStorage,
+    private readonly locks:
+      | { request: (key: string, write: () => void) => Promise<void> }
+      | undefined = typeof window === "undefined"
+      ? undefined
+      : window.navigator.locks,
+  ) {}
 
   async load() {
     this.snapshot = undefined;
@@ -35,10 +42,21 @@ export class LocalStorageRepository implements StudyRepository {
 
   async save(data: StudyData) {
     const raw = exportBackup(data);
-    if (this.snapshot === undefined || this.store.getItem(storageKey) !== this.snapshot) {
-      throw new StorageConflict();
-    }
-    this.store.setItem(storageKey, raw);
-    this.snapshot = raw;
+    // Capture the version before waiting. A storage event can refresh this
+    // repository while another tab holds the lock.
+    const expected = this.snapshot;
+    const write = () => {
+      if (
+        expected === undefined ||
+        this.store.getItem(storageKey) !== expected
+      ) {
+        throw new StorageConflict();
+      }
+      this.store.setItem(storageKey, raw);
+      this.snapshot = raw;
+    };
+    if (this.locks) {
+      await this.locks.request(storageKey, write);
+    } else write();
   }
 }

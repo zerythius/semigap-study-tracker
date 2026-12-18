@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import { CheckCircle2, Plus, Undo2, X } from "lucide-react";
@@ -55,6 +56,14 @@ export function SessionActions({ children }: { children: ReactNode }) {
     error?: boolean;
   } | null>(null);
   const undo = deleted.at(-1);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const focusUndo = useRef(false);
+  useEffect(() => {
+    if (focusUndo.current) {
+      undoButton.current?.focus();
+      focusUndo.current = false;
+    }
+  }, [undo]);
   useEffect(() => {
     if (!notice || notice.error) return;
     const timer = setTimeout(() => setNotice(null), 3200);
@@ -75,6 +84,7 @@ export function SessionActions({ children }: { children: ReactNode }) {
       return;
     }
     if (change.kind === "delete") {
+      focusUndo.current = true;
       setDeleted((rows) => [...rows, change.session]);
       setNotice(null);
     } else {
@@ -118,6 +128,7 @@ export function SessionActions({ children }: { children: ReactNode }) {
               {messages.delete} · {undo.subject}
             </span>
             <button
+              ref={undoButton}
               className="undo"
               onClick={() => void save({ kind: "restore", session: undo })}
             >

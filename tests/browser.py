@@ -1,0 +1,112 @@
+"""Production smoke checks. Run from the project root with a local Next server."""
+import argparse
+import os
+from datetime import datetime, timezone
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def audit(page):
+    if not page.evaluate("typeof axe !== 'undefined'"):
+        page.add_script_tag(path="node_modules/axe-core/axe.min.js")
+    failures = page.evaluate("""async () => (await axe.run()).violations.map(
+        v => [v.id, v.nodes.map(n => n.target)])""")
+    assert not failures, (page.url, failures)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check(browser, origin, width):
+    ctx = browser.new_context(
+        viewport={"width": width, "height": 850},
+        reduced_motion="reduce" if width == 320 else "no-preference",
+    )
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time(datetime(2026, 12, 18, 4, tzinfo=timezone.utc))
+    page.goto(origin + "/", wait_until="networkidle")
+
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    def navigate(path):
+        page.locator(f'nav a[href="{path}"]').click()
+        page.wait_for_url(origin + path)
+        expect(page.locator("main h1")).to_be_visible()
+
+    expect(page.get_by_text("Belum ada sesi belajar")).to_be_visible()
+    audit(page)
+    add = button("Tambah sesi")
+    add.focus()
+    page.keyboard.press("Enter")
+    topic = page.locator('input[name="subject"]')
+    expect(topic).to_be_focused()
+    page.locator("dialog[open]").evaluate(
+        "d => Promise.all(d.getAnimations().map(a => a.finished))"
+    )
+    audit(page)
+    page.keyboard.press("Escape")
+    expect(add).to_be_focused()
+    expect(page.locator(".editor")).to_have_count(0)
+    add.click()
+    topic.fill("Kalkulus")
+    button("Simpan sesi").click()
+    expect(page.locator(".activity svg").first).to_be_visible()
+    expect(page.locator(".total strong")).to_have_text("25 mnt")
+    expect(page.get_by_role("table")).to_have_count(1)
+    audit(page)
+    navigate("/sessions")
+    audit(page)
+    button("Hapus Kalkulus").focus()
+    page.keyboard.press("Enter")
+    expect(button("Urungkan")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(button("Edit Kalkulus")).to_be_visible()
+    navigate("/focus")
+    audit(page)
+    button("Stopwatch").click()
+    button("Mulai fokus").click()
+    expect(page.locator(".live-timer")).to_be_visible()
+    page.clock.set_fixed_time(datetime(2026, 12, 18, 4, 2, tzinfo=timezone.utc))
+    expect(page.locator('[role="timer"]')).to_have_text("02:00")
+    button("Jeda").click()
+    expect(button("Lanjutkan")).to_be_visible()
+    page.reload(wait_until="networkidle")
+    button("Selesai").click()
+    expect(page.locator(".live-timer")).to_have_count(0)
+    navigate("/settings")
+    audit(page)
+    page.locator('[name="hours"]').fill("14")
+    button("Simpan target").click()
+    expect(page.locator(".goal-info")).to_contain_text("14 jam")
+    navigate("/")
+    expect(page.locator(".total strong")).to_have_text("27 mnt")
+    navigate("/sessions")
+    button("Hapus Kalkulus").click()
+    expect(button("Urungkan")).to_be_visible()
+    other = ctx.new_page()
+    other.goto(origin + "/settings", wait_until="networkidle")
+    other.locator("input[type=file]").set_input_files(
+        {"name": "empty.json", "mimeType": "application/json", "buffer": b"[]"}
+    )
+    other.get_by_role("button", name="Ganti data").click()
+    expect(button("Urungkan")).to_have_count(0)
+    expect(page.locator("article")).to_have_count(0)
+    assert not errors, errors
+    ctx.close()
+    print(browser.browser_type.name, width, "passed", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("browser", choices=["chromium", "firefox", "webkit"])
+    parser.add_argument("--origin", default="http://127.0.0.1:3388")
+    args = parser.parse_args()
+    with sync_playwright() as driver:
+        options = {}
+        if args.browser == "chromium" and os.getenv("CHROME_PATH"):
+            options["executable_path"] = os.environ["CHROME_PATH"]
+        engine = getattr(driver, args.browser).launch(**options)
+        for size in (1440, 390, 320):
+            check(engine, args.origin, size)
+        engine.close()

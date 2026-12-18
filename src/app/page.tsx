@@ -1,8 +1,10 @@
 "use client";
+import { preload } from "react-dom";
 import { useStudy } from "@/providers/study-provider";
 import { Dashboard } from "@/features/dashboard/dashboard";
 
 export default function Home() {
+  preload("/ridge.svg", { as: "image", fetchPriority: "high" });
   const state = useStudy();
   if (state.status === "loading")
     return <p role="status">Memuat catatan belajar…</p>;

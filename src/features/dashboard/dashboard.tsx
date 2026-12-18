@@ -3,8 +3,18 @@ import { AddSession } from "@/features/sessions/actions";
 import { CalendarDays, Target, Flame, BookOpen, Clock3 } from "lucide-react";
 import type { StudyData } from "@/domain/study";
 import { duration, localDay, summarize } from "./statistics";
-import { Charts } from "./charts";
+import dynamic from "next/dynamic";
 import { Selector } from "@/components/ui/selector";
+
+const Charts = dynamic(() => import("./charts").then((m) => m.Charts), {
+  ssr: false,
+  loading: () => (
+    <div className="charts chart-loading" role="status">
+      <div className="panel">Memuat grafik…</div>
+      <div className="panel" aria-hidden />
+    </div>
+  ),
+});
 
 function Counter({ value }: { value: number }) {
   const [number, setNumber] = useState(0);

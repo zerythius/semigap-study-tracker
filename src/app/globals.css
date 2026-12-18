@@ -333,7 +333,6 @@ dialog {
     transform 180ms ease-out;
 }
 dialog:not([open]) {
-  opacity: 0;
   transform: translateY(6px);
 }
 dialog[open] {
@@ -341,13 +340,12 @@ dialog[open] {
 }
 @supports (transition-behavior: allow-discrete) {
   dialog {
-    transition-property: opacity, transform, display, overlay;
+    transition-property: transform, display, overlay;
     transition-behavior: allow-discrete;
   }
 }
 @starting-style {
   dialog[open] {
-    opacity: 0;
     transform: translateY(10px);
   }
 }
@@ -812,4 +810,14 @@ main > h1 {
   .live-timer span {
     display: none;
   }
+}
+
+/* Reserve the plot height while the analytics chunk is in flight. */
+.chart-loading .panel { min-height: 315px; }
+@media (max-width: 1080px) {
+  .chart-loading .panel:last-child { min-height: 290px; }
+}
+@media (max-width: 760px) {
+  .chart-loading .panel { min-height: 258px; }
+  .chart-loading .panel:last-child { min-height: 220px; }
 }

@@ -27,6 +27,7 @@ const goal = z.strictObject({
 });
 
 const timer = z.strictObject({
+  pausedAt: z.int().nonnegative().optional(),
   firstStartedAt: z.int().nonnegative().optional(),
   remainderMs: z.int().min(0).max(999).optional(),
   id: z.uuid(), categoryId: label, subject: label,
@@ -65,6 +66,7 @@ export const studySchema = z.strictObject({
 }).refine(d => [d.categories, d.sessions, d.weeklyGoals].every(rows =>
   unique(rows.map(row => row.id))) && unique(d.weeklyGoals.map(g => g.weekStart))
   && unique(d.categories.map(c => categoryKey(c.name))), "Duplicate ID, category or week")
+  .refine(d=>!d.activeTimer||!d.sessions.some(s=>s.id===d.activeTimer?.id),"Timer ID already recorded")
   .refine(d => {
     const ids = new Set(d.categories.map(c => c.id));
     return d.sessions.every(s => ids.has(s.categoryId))

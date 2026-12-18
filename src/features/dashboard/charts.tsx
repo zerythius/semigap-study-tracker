@@ -57,9 +57,29 @@ export function Charts({ stats }: { stats: Summary }) {
           />
         }
       >
+        <table className="sr-only">
+          <caption>Aktivitas harian selama {days.length} hari terakhir</caption>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Durasi</th>
+              <th>Sesi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.date}>
+                <th scope="row">{dateName.format(new Date(day.date))}</th>
+                <td>{duration(day.seconds)}</td>
+                <td>{day.sessions}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <div className="activity">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
+              aria-label="Grafik aktivitas harian"
               data={days.map((day) => ({ ...day, hours: day.seconds / 3600 }))}
               margin={{ top: 14, left: 0, right: 8, bottom: 0 }}
             >
@@ -121,7 +141,7 @@ export function Charts({ stats }: { stats: Summary }) {
         <div className="distribution">
           <div className="donut">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
+              <PieChart aria-label="Distribusi waktu per kategori">
                 <Pie
                   data={categories.map((c) => ({
                     ...c,
