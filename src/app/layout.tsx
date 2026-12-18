@@ -8,7 +8,14 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "@/features/sessions/sessions.css";
 
+const host = process.env.VERCEL_ENV === "production"
+  ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+  : process.env.VERCEL_URL;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.SITE_URL || (host ? `https://${host}` : "http://localhost:3000"),
+  ),
   title: "Semigap Study Tracker",
   description: "Catat waktu belajar dan pantau progres mingguanmu.",
 };

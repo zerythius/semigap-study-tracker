@@ -1,106 +1,54 @@
 # Semigap Study Tracker
-## Web v2.0 (in development)
 
-The Next.js App Router lives in `src/app`. The Python CLI remains available below.
-Use Node.js 24 and npm from the repository root.
+An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. No account or database setup required.
+
+![Desktop dashboard showing 18 of 30 weekly hours, a 14-day streak and category breakdown](docs/images/dashboard.jpg)
+
+## From a study session to a weekly goal
+
+<img align="right" width="190" src="docs/images/focus.jpg" alt="Mobile Pomodoro timer with 16 minutes and 42 seconds remaining">
+
+- **Focus** with a Pomodoro timer or stopwatch. Pause, navigate between pages or refresh without losing your place. Finished sessions appear in the log.
+- **Review** a 7-day or 30-day trend and explore time by category with interactive charts.
+- **Correct** a session, search notes, filter by date and category or undo a deletion.
+- **Plan** a weekly target and adjust your time zone, week start and focus intervals.
+
+Both screenshots use sample study records. New profiles start with an empty log.
+
+<br clear="right">
+
+## Run locally
+
+Use Node.js 24 and npm. The setup selects the web branch if main still contains only the CLI.
 
 ```sh
+git clone https://github.com/zerythius/semigap-study-tracker.git
+cd semigap-study-tracker
+test -f package.json || git switch feat/web-v2
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Run `npm run lint`, `npm run typecheck` and `npm run build` before committing. Use `npm start` to serve the production build.
-
-## Python CLI
-
-
-A lightweight Python CLI application to log, track, and summarize daily study sessions across university coursework and UTBK/semigap preparation—built with a focus on clean logic, input validation, and safe JSON persistence.
-
-## Features
-
-- **Add Study Sessions:** Log date (defaults to today), category, subject/topic, duration in minutes, and optional notes.
-- **View Study History:** Display all recorded sessions clearly with unique IDs.
-- **Study Summary:** Aggregate total study sessions, total time, and per-category breakdown.
-- **Input Validation & Normalization:**
-  - Safe ID generation (`max_id + 1`) to avoid ID collisions after deletions.
-  - Category normalization (`.strip()` and `.title()`) so `"utbk"` and `"UTBK"` stay unified.
-  - Strict duration bounds (`1–720` minutes) and calendar-valid `YYYY-MM-DD` dates.
-- **Safe JSON Storage:** Automatically initializes `data/data.json` on first run and creates a `.bak` backup instead of overwriting data if JSON corruption occurs.
+Open [localhost:3000](http://localhost:3000). For a production build run `npm run build` followed by `npm start`. On Vercel select Next.js and use the repository root with the default build settings. For other hosts set `SITE_URL` to the public origin before building so social previews use the correct URL.
 
 ## Architecture
 
-```text
-src/main.py (CLI & Core Validation)  <--->  src/storage.py (Safe JSON I/O & Backup)
-                                                    |
-                                                    v
-                                            data/data.json (Local Storage)
+Next.js App Router and TypeScript power four routes. Tailwind CSS styles the shared shell. The dashboard loads Recharts when a period has data.
+
+```mermaid
+flowchart TD
+  A["src/app · Dashboard, Focus, Sessions, Settings"] --> B["src/features · UI and user actions"]
+  B --> C["src/providers · Shared study state"]
+  C --> D["src/storage · StudyRepository"]
+  D --> E["Browser localStorage"]
+  D --> F["src/domain · Zod validation and types"]
 ```
 
-- `src/storage.py` handles file existence checks, UTF-8 JSON serialization, and corruption backups (`CorruptedStorageError`).
-- `src/main.py` separates pure validation/aggregation helpers (`generate_next_id`, `normalize_category`, `validate_duration`, `validate_date`, `calculate_summary`) from the interactive terminal loop (`run_cli`).
+**Back up before changing devices or domains.** Each browser profile and origin has its own data. Clearing site storage removes the log. Export JSON in Settings before moving from a preview to production, then import it on the new domain. Keep backups private because they include notes.
 
-## Tech Stack
+## Python CLI
 
-- **Language:** Python 3.10+ (Standard Library: `json`, `datetime`, `pathlib`, `shutil`)
-- **Testing:** `pytest`
-
-## Getting Started
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/zerythius/semigap-study-tracker.git
-   cd semigap-study-tracker
-   ```
-
-2. **Create and activate a virtual environment**
-   ```bash
-   python -m venv .venv
-   # Windows (PowerShell)
-   .\.venv\Scripts\Activate.ps1
-   # macOS / Linux
-   source .venv/bin/activate
-   ```
-
-3. **Install development/test dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Run the application**
-   ```bash
-   python src/main.py
-   ```
-
-5. **Run unit tests**
-   ```bash
-   pytest
-   ```
-
-## Project Structure
-
-```text
-semigap-study-tracker/
-├── src/
-│   ├── __init__.py
-│   ├── main.py          # Interactive CLI, input validation, and summary logic
-│   └── storage.py       # Safe JSON load/save and .bak corruption recovery
-├── tests/
-│   └── test_tracker.py  # Unit tests for logic, validation, and JSON recovery
-├── .gitignore
-├── LICENSE
-├── README.md
-└── requirements.txt
-```
-
-## What I Learned
-
-- Why `len(data) + 1` breaks unique ID generation after deletions, and how `max_id + 1` prevents collisions.
-- How separating storage I/O (`storage.py`) from validation and aggregation logic (`main.py`) makes code testable with `pytest`.
-- Why silent fallback on `JSONDecodeError` risks permanent data loss, and how automatic `.bak` backups protect user data.
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+The original CLI remains available with `python src/main.py` from the repository root. It keeps its own JSON file. Use Settings to import a copy into the web app.
 
 ### Web data layer
 
@@ -153,3 +101,7 @@ screen-reader and real-device checks are still useful before a public release.
 The initial dashboard defers Recharts until the selected period contains data.
 For a comparable Lighthouse run use an empty profile and the production server.
 Record the profile and data state alongside any scores.
+
+## License
+
+[MIT](LICENSE) · [Release notes](CHANGELOG.md)
