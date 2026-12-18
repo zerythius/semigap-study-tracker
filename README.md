@@ -101,3 +101,21 @@ semigap-study-tracker/
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+### Web data layer
+
+Run `npm test` for the Vitest suite. TypeScript types come from Zod in
+`src/domain/study.ts`. Session durations use seconds. CLI input and weekly goals use minutes.
+Dates are calendar dates, independent of UTC audit timestamps.
+
+Create one LocalStorageRepository per client after mount. Call load() first.
+Only null means a fresh start. On a decode error preserve UnreadableStudyData.raw from the original value
+at `semigap:study-data` and offer a raw backup. Never auto-save defaults.
+On StorageConflict reload before editing again. The snapshot check detects stale
+tabs but cannot guarantee atomic writes across browsers or tabs. Surface quota
+and permission failures without reporting success.
+
+importBackup(text) returns a replacement preview for CLI arrays or v2 JSON.
+CLI IDs become UUIDs. Export the current state with exportBackup(data) and
+confirm replacement before save(preview). Import and export are programmatic
+until the settings UI ships.
