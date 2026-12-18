@@ -14,6 +14,7 @@ import {
   type Change,
 } from "@/features/sessions/model";
 import { transition, type TimerAction } from "@/features/timer/model";
+import { configure, type SettingsAction } from "@/features/settings/model";
 import { newStudyData } from "@/domain/defaults";
 import type { StudyData } from "@/domain/study";
 import {
@@ -26,7 +27,7 @@ import { UnreadableStudyData } from "@/storage/repository";
 export type Ready = {
   status: "ready";
   data: StudyData;
-  commit: (change: Change | TimerAction) => Promise<void>;
+  commit: (change: Change | TimerAction | SettingsAction) => Promise<void>;
 };
 type State = { status: "loading" } | Ready | { status: "error"; raw?: string };
 const StudyContext = createContext<State>({ status: "loading" });
@@ -36,6 +37,7 @@ export function useStudy() {
 
 export function StudyProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [dataset, setDataset] = useState(0);
   const writer = useRef<Ready["commit"] | null>(null);
   useEffect(() => {
     let revision = 0;
@@ -46,18 +48,25 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       latest = data;
       setState({ status: "ready", data, commit });
     }
-    async function commit(change: Change | TimerAction) {
+    async function commit(change: Change | TimerAction | SettingsAction) {
       if (!repository || !latest || busy || writer.current !== commit)
         throw new SessionConflict();
       const next =
-        change.kind === "timer"
-          ? transition(latest, change)
-          : applyChange(latest, change);
+        change.kind === "settings"
+          ? configure(latest, change)
+          : change.kind === "timer"
+            ? transition(latest, change)
+            : applyChange(latest, change);
       const before = revision;
       busy = true;
       try {
         await repository.save(next);
-        if (revision === before) publish(next);
+        if (revision === before) {
+          publish(next);
+          // Clear old drafts and undo history only after replacement succeeds.
+          if (change.kind === "settings" && change.action === "import")
+            setDataset((n) => n + 1);
+        }
       } catch (error) {
         if (error instanceof StorageConflict) await refresh();
         throw error;
@@ -95,6 +104,8 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   return (
-    <StudyContext.Provider value={state}>{children}</StudyContext.Provider>
+    <StudyContext.Provider key={dataset} value={state}>
+      {children}
+    </StudyContext.Provider>
   );
 }

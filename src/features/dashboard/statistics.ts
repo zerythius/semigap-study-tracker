@@ -16,10 +16,12 @@ export function shift(day: string, n: number) {
   return date.toISOString().slice(0, 10);
 }
 
+export function weekStart(today: string, firstDay: 0 | 1) {
+  return shift(today, -((new Date(today).getUTCDay() - firstDay + 7) % 7));
+}
+
 export function summarize(data: StudyData, today: string, range: 7 | 30) {
-  const offset =
-    (new Date(today).getUTCDay() - data.settings.weekStartsOn + 7) % 7;
-  const start = shift(today, -offset);
+  const start = weekStart(today, data.settings.weekStartsOn);
   const first = shift(today, 1 - range);
   const daily = new Map<string, { seconds: number; sessions: number }>();
   const totals = new Map<string, number>();

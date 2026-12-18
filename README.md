@@ -117,5 +117,5 @@ and permission failures without reporting success.
 
 importBackup(text) returns a replacement preview for CLI arrays or v2 JSON.
 CLI IDs become UUIDs. Export the current state with exportBackup(data) and
-confirm replacement before save(preview). Import and export are programmatic
-until the settings UI ships.
+confirm replacement before save(preview). In Settings, export a backup first.
+Import replaces all data and is disabled while a timer is active.

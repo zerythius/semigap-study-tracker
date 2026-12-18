@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { chime, enableAudio } from "./sound";
 import Link from "next/link";
 import { Pause, Timer, X } from "lucide-react";
 import { useStudy } from "@/providers/study-provider";
@@ -49,15 +50,40 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   function setError(text: string) {
     setFailure(text ? { timer, text } : null);
   }
+  const soundEnabled =
+    state.status === "ready" && state.data.settings.soundEnabled;
+  useEffect(() => {
+    if (!soundEnabled || timer?.mode !== "pomodoro") return;
+    const unlock = () => {
+      void enableAudio();
+    };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [soundEnabled, timer?.mode]);
   const locked = useRef(false);
   const retryAfter = useRef<{ timer: TimerState; time: number } | null>(null);
 
   async function send(cmd: TimerAction) {
     if (state.status !== "ready" || locked.current) return;
     locked.current = true;
+    if (
+      state.data.settings.soundEnabled &&
+      (cmd.action === "start" || cmd.action === "resume")
+    )
+      enableAudio();
     setBusy(true);
     try {
       await state.commit(cmd);
+      if (
+        state.data.settings.soundEnabled &&
+        cmd.action !== "start" &&
+        due(cmd.expected, cmd.now)
+      )
+        chime();
       setNow(cmd.now);
       setError("");
       retryAfter.current = null;
