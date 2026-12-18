@@ -71,7 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="mobile-brand">Semigap</span>
           <span className="crumb">Study Tracker</span>
           <button className="demo" onClick={() => dialog.current?.showModal()}>
-            <Info size={15} /> Data contoh
+            <Info size={15} /> Tentang statistik
           </button>
         </header>
         <main id="content" tabIndex={-1}>
@@ -83,10 +83,13 @@ export function Shell({ children }: { children: ReactNode }) {
           <button aria-label="Tutup">
             <X size={20} />
           </button>
-          <h2 id="demo-title">Tentang data contoh</h2>
+          <h2 id="demo-title">Cara menghitung statistik</h2>
           <p>
-            Angka di sini hanya untuk pratinjau tampilan. Halaman ini tidak
-            membaca atau mengubah catatan belajarmu.
+            Target dan jumlah sesi mengikuti minggu berjalan. Grafik mencakup
+            hari ini dan hari sebelumnya sesuai rentang pilihan. Streak dihitung
+            dari hari berurutan dengan minimal satu menit belajar. Jika hari ini
+            belum cukup satu menit, streak kemarin tetap berlaku sampai hari
+            berganti.
           </p>
         </form>
       </dialog>

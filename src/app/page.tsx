@@ -1,33 +1,32 @@
-import { hoursTotal, target } from "./preview-data";
-import { CalendarDays, Target } from "lucide-react";
-import { PreviewCharts } from "./preview-charts";
+"use client";
+import { useStudy } from "@/providers/study-provider";
+import { Dashboard } from "@/features/dashboard/dashboard";
 
 export default function Home() {
-  return (
-    <>
-      <div className="heading">
-        <h1>Ringkasan</h1>
-        <span>
-          <CalendarDays size={17} /> 14–20 Des 2026
-        </span>
-      </div>
-      <section className="hero" aria-label="Target mingguan">
-        <h2>
-          <Target size={20} />
-          Target mingguan
-        </h2>
-        <div className="total">
-          <strong>{hoursTotal}</strong> / {target} jam
-        </div>
-        <div className="goal">
-          <progress value={hoursTotal} max={target} aria-label="Jam belajar" />
-          <div>
-            <span>{target - hoursTotal} jam lagi untuk mencapai target</span>
-            <b>{Math.round((hoursTotal / target) * 100)}%</b>
-          </div>
-        </div>
+  const state = useStudy();
+  if (state.status === "loading")
+    return <p role="status">Memuat catatan belajar…</p>;
+  if (state.status === "error")
+    return (
+      <section role="alert">
+        <h1>Catatan tidak dapat dibaca</h1>
+        <p>
+          Data di browser tidak diubah. Periksa izin penyimpanan atau simpan
+          salinan sebelum memulihkan data.
+        </p>
+        {state.raw !== undefined && (
+          <a
+            className="back"
+            download="semigap-recovery.json"
+            href={
+              "data:application/json;charset=utf-8," +
+              encodeURIComponent(state.raw)
+            }
+          >
+            Unduh salinan asli
+          </a>
+        )}
       </section>
-      <PreviewCharts />
-    </>
-  );
+    );
+  return <Dashboard data={state.data} />;
 }

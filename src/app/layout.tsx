@@ -1,3 +1,4 @@
+import { StudyProvider } from "@/providers/study-provider";
 import { GeistSans } from "geist/font/sans";
 import { Shell } from "@/components/layout/shell";
 import type { Metadata } from "next";
@@ -13,7 +14,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <body className={GeistSans.className}>
-        <Shell>{children}</Shell>
+        <StudyProvider>
+          <Shell>{children}</Shell>
+        </StudyProvider>
       </body>
     </html>
   );
