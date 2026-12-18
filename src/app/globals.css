@@ -742,3 +742,13 @@ main > h1 {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+.heading .dash-date {
+  margin-left: auto;
+  margin-right: 10px;
+}
+@media (max-width: 760px) {
+  .heading .dash-date {
+    display: none;
+  }
+}

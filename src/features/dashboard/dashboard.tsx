@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { AddSession } from "@/features/sessions/actions";
 import { CalendarDays, Target, Flame, BookOpen, Clock3 } from "lucide-react";
 import type { StudyData } from "@/domain/study";
 import { duration, localDay, summarize } from "./statistics";
@@ -54,10 +55,11 @@ export function Dashboard({ data }: { data: StudyData }) {
     <>
       <div className="heading">
         <h1>Ringkasan</h1>
-        <span>
+        <span className="dash-date">
           <CalendarDays size={17} />
           {date}
         </span>
+        <AddSession />
       </div>
       <section className="hero" aria-label="Target mingguan">
         <h2>

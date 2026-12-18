@@ -4,18 +4,30 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import {
+  applyChange,
+  SessionConflict,
+  type Change,
+} from "@/features/sessions/model";
 import { newStudyData } from "@/domain/defaults";
 import type { StudyData } from "@/domain/study";
-import { LocalStorageRepository, storageKey } from "@/storage/local-storage";
+import {
+  LocalStorageRepository,
+  storageKey,
+  StorageConflict,
+} from "@/storage/local-storage";
 import { UnreadableStudyData } from "@/storage/repository";
 
-type State =
-  | { status: "loading" }
-  | { status: "ready"; data: StudyData }
-  | { status: "error"; raw?: string };
+export type Ready = {
+  status: "ready";
+  data: StudyData;
+  commit: (change: Change) => Promise<void>;
+};
+type State = { status: "loading" } | Ready | { status: "error"; raw?: string };
 const StudyContext = createContext<State>({ status: "loading" });
 export function useStudy() {
   return useContext(StudyContext);
@@ -23,16 +35,40 @@ export function useStudy() {
 
 export function StudyProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const writer = useRef<Ready["commit"] | null>(null);
   useEffect(() => {
     let revision = 0;
     let repository: LocalStorageRepository | undefined;
+    let latest: StudyData | undefined;
+    let busy = false;
+    function publish(data: StudyData) {
+      latest = data;
+      setState({ status: "ready", data, commit });
+    }
+    async function commit(change: Change) {
+      if (!repository || !latest || busy || writer.current !== commit)
+        throw new SessionConflict();
+      const next = applyChange(latest, change);
+      const before = revision;
+      busy = true;
+      try {
+        await repository.save(next);
+        if (revision === before) publish(next);
+      } catch (error) {
+        if (error instanceof StorageConflict) await refresh();
+        throw error;
+      } finally {
+        busy = false;
+      }
+    }
+    writer.current = commit;
     async function refresh() {
       const current = ++revision;
+      latest = undefined;
       try {
         repository ??= new LocalStorageRepository();
         const data = await repository.load();
-        if (current === revision)
-          setState({ status: "ready", data: data ?? newStudyData() });
+        if (current === revision) publish(data ?? newStudyData());
       } catch (error) {
         if (current === revision)
           setState({
@@ -48,6 +84,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", sync);
     window.addEventListener("pageshow", refresh);
     return () => {
+      writer.current = null;
       revision++;
       window.removeEventListener("storage", sync);
       window.removeEventListener("pageshow", refresh);
