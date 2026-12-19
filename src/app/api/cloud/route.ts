@@ -1,3 +1,4 @@
+import { cloudEnabled } from "../../../server/cloud-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -63,6 +64,28 @@ async function allowed(req: NextRequest, name: string) {
   );
 }
 
+// Enforce the byte budget even when the client streams a body without Content-Length.
+async function readBounded(req: NextRequest) {
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return Buffer.concat(chunks, size).toString("utf8");
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   const secure = req.nextUrl.protocol === "https:" || !!process.env.VERCEL;
@@ -73,12 +96,11 @@ export async function POST(req: NextRequest) {
     req.headers.get("x-semigap") !== "1"
   )
     return reply(403);
-  if (!process.env.SEMIGAP_WORKER_URL || !process.env.SEMIGAP_SERVICE_KEY)
-    return reply(503, { disabled: true });
+  if (!cloudEnabled()) return reply(503, { disabled: true });
   if (Number(req.headers.get("content-length")) > limit) return reply(413);
-  const raw = await req.text();
-  if (Buffer.byteLength(raw) > limit) return reply(413);
   try {
+    const raw = await readBounded(req);
+    if (raw === null) return reply(413);
     const parsed = cloudRequest.safeParse(JSON.parse(raw));
     if (!parsed.success) return reply(400);
     const cmd = parsed.data;
@@ -145,17 +167,63 @@ export async function POST(req: NextRequest) {
       );
       return reply(active ? 409 : 401);
     }
+    if (cmd.action === "rotate" || cmd.action === "delete") {
+      if (!token) return reply(401);
+      const owner = await query(
+        { op: "authorize", id: cmd.id, digest },
+        identity
+          .extend({ username: z.string(), verifier: z.string() })
+          .nullable(),
+      );
+      if (!owner) return reply(401);
+      if (!(await allowed(req, owner.username))) return reply(429);
+      if (!(await matches(cmd.password, owner.verifier))) return reply(401);
+      const guard = { id: owner.id, digest, verifier: owner.verifier };
+      if (cmd.action === "rotate") {
+        const code = randomBytes(16).toString("hex");
+        const expires = Date.now() + 365 * 86400_000;
+        const created = await query(
+          { op: "rotate", ...guard, codeHash: sha(code), expires },
+          z.object({ owner: z.uuid() }).nullable(),
+        );
+        return created
+          ? reply(200, { code: code.match(/.{4}/g)!.join("-"), expires })
+          : reply(401);
+      }
+      const removed = await query(
+        { op: "delete", ...guard, username: cmd.username },
+        identity.nullable(),
+      );
+      if (!removed) return reply(401);
+      const response = reply(200);
+      response.cookies.set(cookie, "", { ...options, maxAge: 0 });
+      return response;
+    }
     const { username, password } = cmd;
     if (!(await allowed(req, username))) return reply(429);
+    if (cmd.action === "reset") {
+      const updated = await query(
+        {
+          op: "reset",
+          username,
+          codeHash: sha(cmd.code),
+          verifier: await createVerifier(password),
+        },
+        identity.nullable(),
+      );
+      return reply(updated ? 200 : 401);
+    }
     let id: string;
+    let verifier: string;
     if (cmd.action === "register") {
       id = randomUUID();
+      verifier = await createVerifier(password);
       const created = await query(
         {
           op: "register",
           id,
           username,
-          verifier: await createVerifier(password),
+          verifier,
         },
         identity.nullable(),
       );
@@ -168,12 +236,20 @@ export async function POST(req: NextRequest) {
       if (!(await matches(password, found?.verifier)) || !found)
         return reply(401);
       id = found.id;
+      verifier = found.verifier;
     }
     const fresh = randomBytes(32).toString("hex");
-    await query(
-      { op: "issue", digest: sha(fresh), id, expires: Date.now() + ttl * 1000 },
-      z.object({ owner: z.uuid() }),
+    const issued = await query(
+      {
+        op: "issue",
+        digest: sha(fresh),
+        id,
+        verifier,
+        expires: Date.now() + ttl * 1000,
+      },
+      z.object({ owner: z.uuid() }).nullable(),
     );
+    if (!issued) return reply(401);
     const response = reply(200);
     response.cookies.set(cookie, fresh, { ...options, maxAge: ttl });
     return response;

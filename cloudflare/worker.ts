@@ -8,10 +8,34 @@ export interface Database {
 }
 type Env = { DB: Database; SERVICE_SECRET: string };
 export type Operation =
+  | { op: "ready" }
+  | { op: "authorize"; digest: string; id: string }
+  | {
+      op: "rotate";
+      digest: string;
+      id: string;
+      verifier: string;
+      codeHash: string;
+      expires: number;
+    }
+  | { op: "reset"; username: string; codeHash: string; verifier: string }
+  | {
+      op: "delete";
+      digest: string;
+      id: string;
+      verifier: string;
+      username: string;
+    }
   | { op: "attempt"; bucket: string; expires: number }
   | { op: "credentials"; username: string }
   | { op: "register"; username: string; id: string; verifier: string }
-  | { op: "issue"; digest: string; id: string; expires: number }
+  | {
+      op: "issue";
+      verifier: string;
+      digest: string;
+      id: string;
+      expires: number;
+    }
   | { op: "read"; digest: string; since: number; id: string }
   | {
       op: "save";
@@ -32,6 +56,54 @@ async function execute(db: Database, command: Operation) {
       .first();
   const now = Date.now();
   switch (command.op) {
+    case "ready":
+      return first(`SELECT environment AS stage, 2 AS protocol FROM deployment
+        WHERE singleton=1 AND EXISTS (SELECT 1 FROM sqlite_master
+          WHERE type='trigger' AND name='revoke_on_password_change')
+        AND EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='recovery_codes')`);
+    case "authorize":
+      return first(
+        `SELECT id, username, verifier FROM accounts JOIN sessions ON owner=id
+        WHERE id=? AND digest=? AND expires>?`,
+        command.id,
+        command.digest,
+        now,
+      );
+    case "rotate":
+      return first(
+        `INSERT INTO recovery_codes(owner, digest, expires)
+        SELECT id, ?, ? FROM accounts JOIN sessions ON owner=id
+        WHERE id=? AND verifier=? AND digest=? AND sessions.expires>?
+        ON CONFLICT(owner) DO UPDATE SET digest=excluded.digest, expires=excluded.expires
+        RETURNING owner`,
+        command.codeHash,
+        command.expires,
+        command.id,
+        command.verifier,
+        command.digest,
+        now,
+      );
+    case "reset":
+      // The trigger consumes the code and revokes all sessions in this same statement.
+      return first(
+        `UPDATE accounts SET verifier=? WHERE username=? AND id=(
+        SELECT owner FROM recovery_codes WHERE digest=? AND expires>?
+      ) RETURNING id`,
+        command.verifier,
+        command.username,
+        command.codeHash,
+        now,
+      );
+    case "delete":
+      return first(
+        `DELETE FROM accounts WHERE id=? AND username=? AND verifier=?
+        AND id=(SELECT owner FROM sessions WHERE digest=? AND expires>?) RETURNING id`,
+        command.id,
+        command.username,
+        command.verifier,
+        command.digest,
+        now,
+      );
     case "attempt":
       await first("DELETE FROM attempts WHERE expires <= ?", now);
       await first("DELETE FROM sessions WHERE expires <= ?", now);
@@ -56,10 +128,12 @@ async function execute(db: Database, command: Operation) {
       );
     case "issue":
       return first(
-        "INSERT INTO sessions VALUES (?,?,?) RETURNING owner",
+        `INSERT INTO sessions(digest,owner,expires)
+        SELECT ?, id, ? FROM accounts WHERE id=? AND verifier=? RETURNING owner`,
         command.digest,
-        command.id,
         command.expires,
+        command.id,
+        command.verifier,
       );
     case "read":
       return first(

@@ -40,10 +40,25 @@ jobs:
       - run: python -m playwright install --with-deps chromium firefox webkit
       - name: Run keyboard, accessibility and browser checks
         run: |
-          npm start -- -H 127.0.0.1 -p 3388 &
+          node_modules/.bin/next start -H 127.0.0.1 -p 3388 &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 12 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3388/ -o /dev/null
           for engine in chromium firefox webkit; do
             python tests/browser.py "$engine"
+          done
+      - name: Test recovery and account deletion against disposable SQLite
+        env:
+          SEMIGAP_WORKER_URL: http://127.0.0.1:3399
+          SEMIGAP_SERVICE_KEY: local-test-only
+        run: |
+          npm run build
+          node tests/worker.mjs &
+          worker=$!
+          node_modules/.bin/next start -H 127.0.0.1 -p 3388 &
+          server=$!
+          trap 'kill "$server" "$worker"' EXIT
+          curl --retry 12 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3388/ -o /dev/null
+          for engine in chromium firefox webkit; do
+            python tests/cloud_browser.py "$engine"
           done

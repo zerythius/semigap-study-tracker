@@ -7,24 +7,35 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { changeAccount, useAccount } from "../../providers/account";
-import { credentials } from "../../domain/cloud";
+import { credentials, recovery, recoveryCode } from "../../domain/cloud";
 import type { StudyData } from "../../domain/study";
 import type { Ready } from "../../providers/study-provider";
 import { LocalStorageRepository } from "../../storage/local-storage";
-import { CloudError } from "../../storage/cloud";
+import { z } from "zod";
+import { CloudError, request } from "../../storage/cloud";
 
-type Dialog = "login" | "register" | "copy" | "logout";
+const issuedCode = z.object({ code: recoveryCode, expires: z.int() });
+type Dialog = keyof typeof titles;
 const titles = {
+  rotate: "Buat kode pemulihan",
+  reset: "Atur ulang kata sandi",
+  delete: "Hapus akun",
   login: "Masuk",
   register: "Buat akun",
   copy: "Salin ke akun",
   logout: "Keluar",
 };
-function message(error: unknown) {
+function message(error: unknown, mode: Dialog) {
   if (error instanceof CloudError) {
     if (error.status === 429)
       return "Terlalu banyak percobaan. Coba lagi dalam 15 menit.";
-    if (error.status === 401) return "Nama pengguna atau kata sandi salah.";
+    if (error.status === 401) {
+      if (mode === "reset")
+        return "Periksa nama pengguna dan kode. Kode mungkin sudah dipakai atau kedaluwarsa.";
+      if (mode === "delete" || mode === "rotate")
+        return "Periksa data akun dan kata sandi. Jika sesi berakhir, masuk lagi.";
+      return "Nama pengguna atau kata sandi salah.";
+    }
     if (error.status === 409) return "Nama pengguna sudah dipakai.";
     if (error.status === 413) return "Data melebihi batas akun 800 KB.";
   }
@@ -38,12 +49,15 @@ export function AccountPanel({ state }: { state?: Ready }) {
     preview: StudyData;
     expected: StudyData;
   }>();
+  const [issued, setIssued] = useState<z.infer<typeof issuedCode>>();
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   if (!enabled) return null;
   async function show(next: Dialog) {
     setError("");
+    setNotice("");
     if (next === "copy") {
       if (!state) return;
       try {
@@ -77,6 +91,44 @@ export function AccountPanel({ state }: { state?: Ready }) {
         if (JSON.stringify(current) !== JSON.stringify(copy.preview))
           return setError("Data lokal berubah. Batalkan dan periksa ulang.");
         await state.commit({ kind: "settings", action: "import", ...copy });
+      } else if (mode === "rotate" && account) {
+        setIssued(
+          issuedCode.parse(
+            await request({
+              action: "rotate",
+              id: account.id,
+              password: String(fields.get("password")),
+            }),
+          ),
+        );
+        return;
+      } else if (mode === "delete" && account) {
+        const username = String(fields.get("username")).trim();
+        if (username !== account.username)
+          return setError(
+            "Ketik nama pengguna persis seperti yang ditampilkan.",
+          );
+        await changeAccount({
+          action: "delete",
+          id: account.id,
+          username,
+          password: String(fields.get("password")),
+        });
+      } else if (mode === "reset") {
+        const input = recovery.safeParse({
+          action: mode,
+          username: fields.get("username"),
+          code: fields.get("code"),
+          password: fields.get("password"),
+        });
+        if (!input.success)
+          return setError(
+            "Periksa nama pengguna, kode 32 karakter, dan panjang kata sandi baru.",
+          );
+        await request(input.data);
+        setNotice(
+          "Kata sandi diperbarui. Semua perangkat telah keluar. Masuk lagi dan buat kode pemulihan baru.",
+        );
       } else if (mode === "logout" && account) {
         await changeAccount({ action: "logout", id: account.id });
       } else {
@@ -91,8 +143,9 @@ export function AccountPanel({ state }: { state?: Ready }) {
           );
         await changeAccount(input.data);
       }
+      ref.current?.close();
     } catch (e) {
-      setError(message(e));
+      setError(message(e, mode));
     } finally {
       setBusy(false);
     }
@@ -153,6 +206,19 @@ export function AccountPanel({ state }: { state?: Ready }) {
           </>
         )}
       </div>
+      <div className="account-security">
+        {account ? (
+          <>
+            <button onClick={() => show("rotate")}>Buat kode pemulihan</button>
+            <button className="danger-link" onClick={() => show("delete")}>
+              Hapus akun
+            </button>
+          </>
+        ) : (
+          <button onClick={() => show("reset")}>Lupa kata sandi?</button>
+        )}
+      </div>
+      {notice && <p role="status">{notice}</p>}
       {!open && error && <p role="alert">{error}</p>}
       <dialog
         ref={ref}
@@ -162,91 +228,156 @@ export function AccountPanel({ state }: { state?: Ready }) {
         }}
         onClose={() => {
           setOpen(false);
+          setIssued(undefined);
           setError("");
           setCopy(undefined);
         }}
       >
-        <form
-          key={mode + String(open)}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit(new FormData(e.currentTarget));
-          }}
-        >
-          <h2 id="account-title">
-            <Cloud />
-            {titles[mode]}
-          </h2>
-          {mode === "copy" && copy ? (
-            <>
-              <p>
-                Salin {copy.preview.sessions.length} sesi,{" "}
-                {copy.preview.schedules.length} jadwal,{" "}
-                {copy.preview.categories.length} kategori, target, dan
-                pengaturan ke @{account?.username}?
-              </p>
-              <p>
-                Data asli tetap di perangkat ini. Setelah disalin, perubahan
-                pada akun dan perangkat disimpan terpisah.
-              </p>
-            </>
-          ) : mode === "logout" ? (
+        {issued ? (
+          <div>
+            <h2 id="account-title">Simpan kode pemulihan</h2>
             <p>
-              Keluar dari @{account?.username} di browser ini dan kembali ke
-              data lokal?
+              Kode ini hanya ditampilkan sekali. Simpan di pengelola sandi dan
+              jangan bagikan kepada siapa pun.
             </p>
-          ) : (
-            <>
-              <p>
-                {mode === "register"
-                  ? "Simpan kata sandi di pengelola sandi. Pemulihan akun belum tersedia."
-                  : "Data lokal tetap di perangkat ini sampai kamu memilih untuk menyalinnya."}
-              </p>
-              <label>
-                Nama pengguna
-                <input
-                  autoComplete="username"
-                  name="username"
-                  required
-                  minLength={3}
-                  maxLength={32}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-              </label>
-              {mode === "register" && (
-                <small>3–32 huruf Latin, angka, atau garis bawah.</small>
-              )}
-              <label>
-                Kata sandi
-                <input
-                  type="password"
-                  autoComplete={
-                    mode === "login" ? "current-password" : "new-password"
-                  }
-                  name="password"
-                  required
-                  minLength={12}
-                  maxLength={128}
-                />
-              </label>
-              <small>12–128 karakter.</small>
-            </>
-          )}
-          {open && error && <p role="alert">{error}</p>}
-          <div className="backup-buttons">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => ref.current?.close()}
-            >
-              Batal
-            </button>
-            <button type="submit" className="accent" disabled={busy}>
-              {busy ? "Memproses…" : titles[mode]}
-            </button>
+            <code className="recovery-value">
+              {issued.code.match(/.{4}/g)?.join("-")}
+            </code>
+            <p>
+              Berlaku sekali hingga{" "}
+              {new Date(issued.expires).toLocaleDateString("id-ID", {
+                dateStyle: "long",
+              })}
+              . Kode lama tidak berlaku lagi.
+            </p>
+            <div className="backup-buttons">
+              <button
+                className="accent"
+                autoFocus
+                onClick={() => ref.current?.close()}
+              >
+                Selesai
+              </button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <form
+            key={mode + String(open)}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit(new FormData(e.currentTarget));
+            }}
+          >
+            <h2 id="account-title">
+              <Cloud />
+              {titles[mode]}
+            </h2>
+            {mode === "copy" && copy ? (
+              <>
+                <p>
+                  Salin {copy.preview.sessions.length} sesi,{" "}
+                  {copy.preview.schedules.length} jadwal,{" "}
+                  {copy.preview.categories.length} kategori, target, dan
+                  pengaturan ke @{account?.username}?
+                </p>
+                <p>
+                  Data asli tetap di perangkat ini. Setelah disalin, perubahan
+                  pada akun dan perangkat disimpan terpisah.
+                </p>
+              </>
+            ) : mode === "logout" ? (
+              <p>
+                Keluar dari @{account?.username} di browser ini dan kembali ke
+                data lokal?
+              </p>
+            ) : (
+              <>
+                <p>
+                  {mode === "delete" ? (
+                    <>
+                      Akun <strong>@{account?.username}</strong> dan semua data
+                      belajarnya di cloud akan dihapus permanen. Semua perangkat
+                      akan keluar. Data lokal tetap ada. Ekspor cadangan dahulu
+                      jika perlu.
+                    </>
+                  ) : mode === "rotate" ? (
+                    "Konfirmasi kata sandi untuk membuat kode sekali pakai. Kode baru langsung menggantikan kode lama."
+                  ) : mode === "reset" ? (
+                    "Masukkan kode yang kamu simpan sebelumnya. Mengganti kata sandi akan mengeluarkan semua perangkat."
+                  ) : mode === "register" ? (
+                    "Setelah masuk, buat kode pemulihan di Pengaturan. Tanpa kode itu, kata sandi yang terlupa tidak bisa dipulihkan."
+                  ) : (
+                    "Data lokal tetap di perangkat ini sampai kamu memilih untuk menyalinnya."
+                  )}
+                </p>
+                {mode !== "rotate" && (
+                  <label>
+                    {mode === "delete"
+                      ? "Ketik nama pengguna tanpa @"
+                      : "Nama pengguna"}
+                    <input
+                      autoComplete={mode === "delete" ? "off" : "username"}
+                      name="username"
+                      required
+                      minLength={3}
+                      maxLength={32}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                    />
+                  </label>
+                )}
+                {mode === "register" && (
+                  <small>3–32 huruf Latin, angka, atau garis bawah.</small>
+                )}
+                {mode === "reset" && (
+                  <label>
+                    Kode pemulihan
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      name="code"
+                      required
+                      maxLength={48}
+                    />
+                  </label>
+                )}
+                <label>
+                  {mode === "reset" ? "Kata sandi baru" : "Kata sandi"}
+                  <input
+                    type="password"
+                    autoComplete={
+                      mode === "register" || mode === "reset"
+                        ? "new-password"
+                        : "current-password"
+                    }
+                    name="password"
+                    required
+                    minLength={12}
+                    maxLength={128}
+                  />
+                </label>
+                <small>12–128 karakter.</small>
+              </>
+            )}
+            {open && error && <p role="alert">{error}</p>}
+            <div className="backup-buttons">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => ref.current?.close()}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className={mode === "delete" ? "replace" : "accent"}
+                disabled={busy}
+              >
+                {busy ? "Memproses…" : titles[mode]}
+              </button>
+            </div>
+          </form>
+        )}
       </dialog>
     </section>
   );

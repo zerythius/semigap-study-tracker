@@ -33,8 +33,10 @@ Older v2 backups load with an empty schedule. New JSON exports include schedules
 
 ## Optional account sync · v2.2 preview
 
-Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. There is no password reset yet. Sign in on a second device with the same username and password.
+Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
 
+- **Lupa kata sandi?** accepts your username, recovery code and a new password. Codes expire after 365 days or upon replacement. Reset signs out every device. Sign in again and generate a new code. If you lose both the password and the code, there is no email fallback.
+- **Hapus akun** requires the current password and exact username. Export a backup first. Deletion removes the cloud account, its sessions, recovery code and study snapshot from the active database. Local records and exported files remain.
 - New accounts start empty. To copy this browser’s records, select **Salin data lokal**, review the counts, and confirm before editing the account. Finish or cancel any local timer first. The original stays on this device.
 - **Keluar** returns to this browser’s records. Use a private browser profile on shared devices. Local records remain visible to anyone using that browser profile.
 - Changes need a connection. The app checks for updates every 30 seconds while visible, on tab return and when you select **Perbarui**. If another device has saved a newer version, review it and retry your edit. Pending edits are not queued offline.

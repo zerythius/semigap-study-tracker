@@ -249,3 +249,37 @@
     }
   }
 }
+
+.settings .account-security {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  border-top: 1px solid #36433e;
+  margin-top: 16px;
+  padding-top: 8px;
+}
+.settings .account-security button {
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  color: #cee7d5;
+  padding: 0 4px;
+  margin: 0;
+}
+.settings .account-security .danger-link {
+  color: #ffbdbd;
+}
+.account-panel dialog strong {
+  overflow-wrap: anywhere;
+}
+.recovery-value {
+  display: block;
+  background: var(--color-background);
+  color: var(--color-accent);
+  user-select: all;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border-radius: 10px;
+  font: 600 1rem/1.65 monospace;
+}

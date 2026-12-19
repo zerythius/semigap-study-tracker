@@ -6,6 +6,9 @@
 - Review and copy device records into an empty account. Sign out to return to the original device data.
 - Reject stale writes and clear outdated drafts and Undo history after a replacement import.
 - Keep the interactive demo entirely in memory.
+- Generate a single-use recovery code and reset the password to revoke all sessions.
+- Delete the cloud account after confirming the username and password. Keep existing device records.
+- Check the Worker protocol and D1 environment marker before enabling a cloud deployment.
 
 ## v2.1.0 · Study schedules
 

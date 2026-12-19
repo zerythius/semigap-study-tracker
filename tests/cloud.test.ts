@@ -49,6 +49,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   store.db.close();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -173,4 +174,170 @@ test("a delayed poll cannot replace a newer save", async () => {
   expect(await pending).toBeNull();
   expect(repo!.generation).toBe(1);
   expect(repo!.version).toBe(2);
+});
+
+async function profile(cookie: string) {
+  return (await (await send(read, cookie)).json()).account;
+}
+async function rotate(cookie: string) {
+  const { id } = await profile(cookie);
+  const result = await send(
+    { action: "rotate", id, password: signup.password },
+    cookie,
+  );
+  expect(result.status).toBe(200);
+  expect(result.headers.get("cache-control")).toContain("no-store");
+  return (await result.json()).code as string;
+}
+const reset = (code: string) => ({
+  action: "reset",
+  username: signup.username,
+  code,
+  password: "new test password",
+});
+const privateQuery = async (body: object) => {
+  const response = await fetch("https://worker.example", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key },
+    body: JSON.stringify(body),
+  });
+  expect(response.status).toBe(200);
+  return response.json();
+};
+
+test("readiness checks the database marker and reset trigger", async () => {
+  expect(await privateQuery({ op: "ready" })).toBeNull();
+  store.db.exec("INSERT INTO deployment VALUES (1,'preview')");
+  expect(await privateQuery({ op: "ready" })).toEqual({
+    stage: "preview",
+    protocol: 2,
+  });
+  store.db.exec("DROP TRIGGER revoke_on_password_change");
+  expect(await privateQuery({ op: "ready" })).toBeNull();
+});
+test("rotation replaces the previous code, stores only its digest and enforces expiry", async () => {
+  const cookie = await auth();
+  const first = await rotate(cookie);
+  const second = await rotate(cookie);
+  expect(first).not.toEqual(second);
+  const stored = store.db.prepare("SELECT digest FROM recovery_codes").all();
+  expect(stored).toHaveLength(1);
+  expect(stored[0].digest).toMatch(/^[a-f0-9]{64}$/);
+  expect((await send(reset(first))).status).toBe(401);
+  store.db.exec("UPDATE recovery_codes SET expires=0");
+  expect((await send(reset(second))).status).toBe(401);
+  expect((await send(read, cookie)).status).toBe(200);
+});
+test("concurrent resets consume one code once, preserve the study snapshot and revoke both devices", async () => {
+  const a = await auth(),
+    b = await auth(login);
+  const { id } = await profile(a);
+  const data = newStudyData();
+  data.settings.pomodoroMinutes = 45;
+  expect((await send({ action: "save", version: 0, id, data }, a)).status).toBe(
+    200,
+  );
+  const cmd = reset(await rotate(a));
+  const results = await Promise.all([send(cmd), send(cmd)]);
+  expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+  expect(results.every((r) => !r.headers.has("set-cookie"))).toBe(true);
+  for (const device of [a, b])
+    expect((await send(read, device)).status).toBe(401);
+  expect((await send(login)).status).toBe(401);
+  const next = await auth({ ...login, password: cmd.password });
+  expect((await (await send(read, next)).json()).data).toEqual(data);
+});
+test("a pending sign-in verified before reset cannot create a session afterward", async () => {
+  const a = await auth();
+  const { id, verifier } = await privateQuery({
+    op: "credentials",
+    username: signup.username.toLowerCase(),
+  });
+  expect((await send(reset(await rotate(a)))).status).toBe(200);
+  expect(
+    await privateQuery({
+      op: "issue",
+      id,
+      verifier,
+      digest: "fixture",
+      expires: Date.now() + 1000,
+    }),
+  ).toBeNull();
+});
+test("recovery and deletion require the active owner, password and a matching deletion name", async () => {
+  const a = await auth(),
+    b = await auth({ ...signup, username: "separate" });
+  const { id, username } = await profile(a);
+  for (const action of ["rotate", "delete"]) {
+    const cmd = {
+      action,
+      id,
+      password: signup.password,
+      ...(action === "delete" ? { username } : {}),
+    };
+    for (const invalid of ["", b])
+      expect((await send(cmd, invalid)).status).toBe(401);
+    expect(
+      (await send({ ...cmd, password: "incorrect test password" }, a)).status,
+    ).toBe(401);
+    if (action === "delete")
+      expect((await send({ ...cmd, username: "separate" }, a)).status).toBe(
+        401,
+      );
+    expect((await send(read, a)).status).toBe(200);
+  }
+  store.db.exec("UPDATE sessions SET expires=0");
+  expect(
+    (await send({ action: "rotate", id, password: signup.password }, a)).status,
+  ).toBe(401);
+});
+test("deletion removes the account, recovery entry and all its sessions while preserving another account", async () => {
+  const a = await auth(),
+    b = await auth(login),
+    other = await auth({ ...signup, username: "another" });
+  const { id, username } = await profile(a);
+  const code = await rotate(a);
+  const result = await send(
+    { action: "delete", id, username, password: signup.password },
+    a,
+  );
+  expect(result.status).toBe(200);
+  expect(result.headers.get("set-cookie")).toContain("Max-Age=0");
+  expect((await send(read, b)).status).toBe(401);
+  expect((await send(read, other)).status).toBe(200);
+  expect((await send(reset(code))).status).toBe(401);
+  expect(store.db.prepare("SELECT * FROM recovery_codes").all()).toHaveLength(
+    0,
+  );
+  expect(store.db.prepare("SELECT * FROM sessions").all()).toHaveLength(1);
+  expect((await send(login)).status).toBe(401);
+});
+test("reset rejects invalid formats and shares the authentication limit", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(1770000000000);
+  expect((await send(reset("short"))).status).toBe(400);
+  const a = await auth();
+  const code = await rotate(a);
+  store.db.exec("UPDATE attempts SET hits=60");
+  expect((await send(reset(code))).status).toBe(429);
+  expect((await send(read, a)).status).toBe(200);
+});
+
+test("local-only builds never send account requests to a configured Worker", async () => {
+  vi.stubEnv("SEMIGAP_CLOUD_BUILD", "disabled");
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  expect((await send(signup)).status).toBe(503);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+test("a failed revocation rolls back the password update and code consumption", async () => {
+  const a = await auth();
+  const cmd = reset(await rotate(a));
+  store.db.exec(
+    "CREATE TRIGGER fixture_failure BEFORE DELETE ON sessions BEGIN SELECT RAISE(ABORT, 'fixture'); END",
+  );
+  expect((await send(cmd)).status).toBe(503);
+  expect((await send(read, a)).status).toBe(200);
+  store.db.exec("DROP TRIGGER fixture_failure");
+  await auth(login);
+  expect((await send(cmd)).status).toBe(200);
 });
