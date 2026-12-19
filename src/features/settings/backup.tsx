@@ -62,8 +62,9 @@ export function Backup({ state }: { state: Ready }) {
         Cadangan data
       </h2>
       <p>
-        {data.sessions.length} sesi tersimpan di browser ini. Unduh salinan
-        sebelum berpindah perangkat atau mengimpor data.
+        {data.sessions.length} sesi dan {data.schedules.length} jadwal tersimpan
+        di browser ini. Unduh salinan sebelum berpindah perangkat atau mengimpor
+        data.
       </p>
       <div className="backup-buttons">
         <button onClick={() => download(data)}>
@@ -106,11 +107,12 @@ export function Backup({ state }: { state: Ready }) {
           <>
             <p>
               {pending.name} · {pending.preview.sessions.length} sesi ·{" "}
+              {pending.preview.schedules.length} jadwal ·{" "}
               {pending.preview.categories.length} kategori
             </p>
             <p>
               Impor akan mengganti {pending.expected.sessions.length} sesi lama,
-              kategori, target, dan pengaturan. Tindakan ini tidak bisa
+              jadwal, kategori, target, dan pengaturan. Tindakan ini tidak bisa
               diurungkan.
             </p>
             {pending.preview.activeTimer && (

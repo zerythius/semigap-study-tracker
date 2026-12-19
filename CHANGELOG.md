@@ -1,5 +1,12 @@
 # Release notes
 
+## v2.1.0 · Study schedules
+
+- Plan one-time, daily, weekly, monthly and yearly study sessions with optional end dates and in-app reminders.
+- Open a prefilled event in Google Calendar or download a recurring .ics file with a display alarm. Changes to either copy are independent.
+- Browse the monthly calendar with a keyboard and manage recurring series in one place.
+- Keep study plans separate from completed sessions. Existing v2 backups remain readable.
+
 ## v2.0.1 · Interactive demo
 
 Explore 30 days of sample activity, edit a session, adjust a goal or try the timer. The demo runs entirely in memory and leaves your browser records unchanged. Choose **Keluar demo** to return.

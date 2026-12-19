@@ -444,7 +444,7 @@ main > h1 {
   }
   nav {
     margin: 0;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 1px;
   }
   nav a {
@@ -886,4 +886,34 @@ main > h1 {
     max-width: none;
     text-align: left;
   }
+}
+.study-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  border: 1px solid #634c24;
+  border-radius: 14px;
+  background: #302618;
+  color: #ffdc99;
+  padding: 10px 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.study-alert button {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  display:grid;
+  place-items:center;
+}
+@media (max-width: 359px) {
+  nav a {font-size: 10px}
+}
+.alert-stack:not(:empty) {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  max-height: 30dvh;
+  overflow-y: auto;
 }

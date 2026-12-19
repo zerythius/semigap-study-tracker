@@ -19,6 +19,18 @@ Both screenshots use sample study records. New profiles start with an empty log.
 
 <br clear="right">
 
+## Study schedules and Google Calendar
+
+Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal** to set the topic, category, start time, duration, reminder and optional end date. Select **Semua** to manage entire series, including past ones.
+
+- Plan once, daily, weekly, monthly or yearly. The end date is inclusive. Missing dates and skipped daylight-saving times are omitted. Changing the app time zone keeps the local clock time.
+- Plans stay separate from completed study time. Use the timer or log a session to update progress.
+- Reminders appear inside the open app. A sleeping browser can delay or miss them. For reminders when the app is closed, configure notifications in your calendar.
+- In personal mode, choose **Google Calendar** on a schedule to open a prefilled Google event. The link shares the subject and timing with Google when opened. Check recurrence and set notifications before saving. Alternatively, download the .ics file with recurrence and alarm details and import it into a compatible calendar. Calendar clients can apply their own alert defaults.
+- Export is one-way. Editing or deleting a plan does not change previous calendar copies. No Google sign-in or API key is needed in Semigap. Demo mode disables export and reminders.
+
+Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces local data.
+
 ## Run locally
 
 Use Node.js 24 and npm. The setup selects the web branch if main still contains only the CLI.
@@ -35,11 +47,11 @@ Open [localhost:3000](http://localhost:3000). For a production build run `npm ru
 
 ## Architecture
 
-Next.js App Router and TypeScript power four routes. Tailwind CSS styles the shared shell. The dashboard loads Recharts when a period has data.
+Next.js App Router and TypeScript power five routes. Tailwind CSS styles the shared shell. The dashboard loads Recharts when a period has data.
 
 ```mermaid
 flowchart TD
-  A["src/app · Dashboard, Focus, Sessions, Settings"] --> B["src/features · UI and user actions"]
+  A["src/app · Dashboard, Focus, Schedule, Sessions, Settings"] --> B["src/features · UI and user actions"]
   B --> C["src/providers · Shared study state"]
   C --> D["src/storage · StudyRepository"]
   D --> E["Browser localStorage"]
@@ -97,7 +109,7 @@ python tests/browser.py webkit
 These checks use isolated browser contexts and synthetic data. They exercise
 keyboard focus, a reduced-motion viewport, session changes, timer recovery,
 settings and cross-tab replacement. axe-core checks the dashboard, editor,
-session log, timer and settings at 320, 390 and 1440 CSS pixels. Manual
+session log, timer, schedule and settings at 320, 390 and 1440 CSS pixels. Manual
 screen-reader and real-device checks are still useful before a public release.
 
 The initial dashboard defers Recharts until the selected period contains data.

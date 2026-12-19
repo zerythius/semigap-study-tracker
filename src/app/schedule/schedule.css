@@ -1,0 +1,265 @@
+.planner {
+  display: grid;
+  grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+  margin-top: 24px;
+}
+.month.panel {
+  padding: 18px;
+}
+.month .session-heading > div,
+.zone,
+.plan-meta,
+.plan-meta span,
+.plan-actions,
+.plan-actions button,
+.plan-note,
+.schedule-editor a {
+  display: flex;
+  align-items: center;
+}
+.month button,
+.plan-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  min-width: 0;
+  border-radius: 10px;
+  color: var(--color-muted);
+}
+.month .session-heading button,
+.plan-actions button {
+  width: 42px;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  margin: 14px 0;
+  font-size: 14px;
+  gap: 3px;
+}
+.dates span {
+  font-size: 12px;
+  color: var(--color-muted);
+  padding-bottom: 8px;
+}
+.dates button {
+  position: relative;
+  color: var(--color-foreground);
+  aspect-ratio: 1;
+  min-height: 34px;
+  width: 100%;
+}
+.dates .outside {
+  color: #969fac;
+}
+.dates button i {
+  position: absolute;
+  bottom: 8%;
+  height: 4px;
+  width: 4px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.month button:hover,
+.plan-actions button:hover {
+  background: #282f38;
+}
+.dates button[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.dates button[aria-pressed="true"],
+.schedule-editor .google-open {
+  background: var(--color-accent);
+  color: #14200c;
+  font-weight: 650;
+}
+.dates button[aria-pressed="true"] i {
+  background: #15260d;
+}
+.zone {
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+  gap: 7px;
+  padding-top: 8px;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.zone button {
+  color: var(--color-accent);
+  margin-left: auto;
+  flex: none;
+  padding: 0 8px;
+}
+.plan-list .switcher {
+  background: var(--color-surface);
+}
+.plan-list .switcher button {
+  width: 68px;
+}
+.plan-list > .session-heading {
+  margin-bottom: 14px;
+}
+.plan.panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 18px;
+  padding: 18px 20px 8px;
+  margin-bottom: 14px;
+}
+.plan-time {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.plan-time strong {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+.plan-body {
+  border-left: 3px solid;
+  padding-left: 16px;
+  overflow-wrap: anywhere;
+}
+.plan-category,
+.plan-meta,
+.plan-body small,
+.plan-note,
+.schedule-editor p {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.plan h3 {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 3px 0 8px;
+  letter-spacing: -0.02em;
+}
+.plan-meta {
+  gap: 5px 16px;
+  flex-wrap: wrap;
+}
+.plan-meta span,
+.plan-actions button,
+.plan-note,
+.schedule-editor a {
+  gap: 7px;
+}
+.plan-actions {
+  grid-column: 1/-1;
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+  padding-top: 4px;
+}
+.plan-actions button[aria-label^="Google"] {
+  width: auto;
+  margin-right: auto;
+  color: var(--color-accent);
+  font-size: 13px;
+}
+.plan-note {
+  align-items: flex-start;
+  line-height: 1.6;
+}
+.plan-note svg,
+.zone svg {
+  flex: none;
+  margin-top: 2px;
+}
+.empty-day {
+  text-align: center;
+  padding-block: 50px;
+}
+.empty-day svg {
+  color: var(--color-accent);
+  margin: 0 auto 14px;
+}
+.schedule-editor p {
+  margin: 0;
+}
+.schedule-editor strong {
+  overflow-wrap: anywhere;
+}
+.schedule-editor .remove {
+  background: #ffadad;
+  color: #35130f;
+  padding: 0 16px;
+}
+.schedule-editor a {
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 11px;
+  border: 1px solid var(--color-border);
+}
+.schedule-editor form {
+  gap: 14px;
+}
+.schedule-editor .field-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 1000px) {
+  .planner {
+    gap: 16px;
+    grid-template-columns: minmax(260px, 38%) minmax(0, 1fr);
+  }
+  .month.panel {
+    padding: 12px;
+  }
+  .plan-list h2,
+  .month h2 {
+    font-size: 16px;
+  }
+  .plan-list .switcher button {
+    width: 58px;
+  }
+  .plan.panel {
+    padding: 14px 12px 6px;
+    gap: 10px;
+  }
+  .plan-body {
+    padding-left: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 16px;
+  }
+  .dates button {
+    aspect-ratio: auto;
+    height: 40px;
+  }
+}
+@media (max-width: 480px) {
+  .dates {
+    margin: 6px 0 10px;
+    gap: 2px;
+  }
+  .dates button {
+    height: 36px;
+    font-size: 13px;
+  }
+  .plan-time strong,
+  .plan h3 {
+    font-size: 16px;
+  }
+  .plan-list .session-heading {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .zone {
+    padding-top: 2px;
+  }
+  .month.panel {
+    padding-bottom: 4px;
+  }
+  .schedule-editor .field-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

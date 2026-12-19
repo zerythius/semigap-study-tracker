@@ -2,7 +2,7 @@ import { categoryKey, type StudyData } from "./study";
 
 export function newStudyData(): StudyData {
   return {
-    schemaVersion: 2, sessions: [], weeklyGoals: [], activeTimer: null,
+    schemaVersion: 2, sessions: [], schedules: [], weeklyGoals: [], activeTimer: null,
     categories: [
       ["UTBK", "#A3E635", "graduation-cap"],
       ["Kuliah", "#60A5FA", "book"],
