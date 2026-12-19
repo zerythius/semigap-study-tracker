@@ -1,0 +1,315 @@
+.session-heading,
+.editor .actions,
+.row-actions,
+.toast,
+.log .meta,
+.session-primary,
+.editor button,
+.row-actions button,
+.toast button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.session-heading {
+  justify-content: space-between;
+}
+
+.editor button,
+.row-actions button,
+.toast button,
+.summary button,
+.session-primary {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 11px;
+  justify-content: center;
+  font-weight: 550;
+  font-size: 14px;
+}
+button.session-primary,
+.editor .session-primary {
+  padding: 0 17px;
+  background: var(--color-accent);
+  color: #14200c;
+  white-space: nowrap;
+}
+.log.panel {
+  margin-top: 24px;
+  padding-block: 22px 0;
+}
+.filters,
+.field-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(155px, 22%) minmax(155px, 20%);
+  gap: 12px;
+}
+.filters > *,
+.editor label,
+.session-info {
+  min-width: 0;
+}
+.search {
+  position: relative;
+}
+.search svg {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  color: var(--color-muted);
+}
+:is(.log, .editor) :is(input, select, textarea) {
+  display: block;
+  min-height: 46px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--color-foreground);
+  background: #0e1014;
+  border: 1px solid #697484;
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color-scheme: dark;
+}
+.log .search input {
+  padding-left: 42px;
+}
+:is(.log, .editor) :is(input, select, textarea):focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+:is(.log, .editor) ::placeholder {
+  color: #929aa6;
+}
+.summary {
+  font-size: 14px;
+  color: var(--color-muted);
+  min-height: 58px;
+}
+.summary button,
+.undo,
+.no-sessions svg {
+  color: var(--color-accent);
+}
+.no-sessions {
+  text-align: center;
+  padding: 40px 0 56px;
+}
+.no-sessions svg {
+  margin: 0 auto 16px;
+}
+.session-list article {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 26px;
+  align-items: center;
+  border-top: 1px solid var(--color-border);
+  padding: 20px 0;
+}
+.session-info {
+  overflow-wrap: anywhere;
+}
+.log .meta {
+  font-size: 13px;
+  color: #d2d9df;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.log .meta i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.log .meta time {
+  color: var(--color-muted);
+  border-left: 1px solid #48505b;
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.session-info p {
+  font-size: 14px;
+  white-space: pre-wrap;
+  margin: 4px 0 0;
+}
+.session-list strong {
+  font-weight: 550;
+}
+.row-actions {
+  gap: 0;
+  color: var(--color-muted);
+}
+body:has(.editor[open]) {
+  overflow: hidden;
+}
+dialog.editor {
+  width: 490px;
+  max-width: 94vw;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.editor form {
+  display: grid;
+  gap: 18px;
+}
+.editor .session-heading h2 {
+  font-size: 22px;
+}
+.editor label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  color: #d5dce3;
+}
+.editor button {
+  margin: 0;
+  float: none;
+  width: auto;
+  height: auto;
+}
+.editor .actions {
+  justify-content: flex-end;
+  gap: 18px;
+}
+.editor textarea {
+  resize: vertical;
+}
+.field-pair {
+  grid-template-columns: 1fr 1fr;
+}
+.editor [role="alert"] {
+  color: #ffadad;
+}
+.notices {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 4;
+  display: grid;
+  gap: 8px;
+  max-width: min(460px, 94vw);
+}
+.toast {
+  border: 1px solid #404852;
+  background: #21272e;
+  padding: 6px 5px 6px 16px;
+  box-shadow: 0 8px 22px #0006;
+  border-radius: 15px;
+  font-size: 14px;
+  transition: transform 200ms ease-out;
+}
+.toast span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.toast button {
+  flex-shrink: 0;
+}
+.toast button:first-of-type {
+  margin-left: auto;
+}
+.toast > svg {
+  color: var(--color-accent);
+}
+@starting-style {
+  .toast {
+    transform: translateY(10px);
+  }
+}
+@media (hover: hover) {
+  .row-actions button:hover,
+  .editor button:hover,
+  .toast button:hover {
+    background: #303843;
+  }
+  .row-actions button:last-child:hover {
+    color: #ffadad;
+  }
+  button.session-primary:hover,
+  .editor button.session-primary:hover {
+    background: #d0fda0;
+  }
+}
+@media (max-width: 900px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .search {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 760px) {
+  .log.panel {
+    margin-top: 16px;
+    padding: 16px 14px 0;
+  }
+  .filters {
+    gap: 8px;
+  }
+  .filters select,
+  .filters input {
+    font-size: 14px;
+    padding-inline: 7px;
+  }
+  .session-list article {
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    padding: 16px 0 8px;
+  }
+  .session-info {
+    grid-column: 1/-1;
+  }
+  .session-list strong {
+    font-size: 14px;
+  }
+  .notices {
+    bottom: calc(83px + env(safe-area-inset-bottom));
+    right: 4%;
+    max-width: 92vw;
+  }
+  .toast {
+    font-size: 13px;
+    gap: 4px;
+    padding-left: 12px;
+  }
+  button.session-primary {
+    padding-inline: 12px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .editor :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  dialog.editor {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    padding: 16px 20px calc(18px + env(safe-area-inset-bottom));
+  }
+  .editor form {
+    gap: 14px;
+  }
+  @starting-style {
+    dialog.editor[open] {
+      transform: translateY(32px);
+    }
+  }
+}
+@media (max-width: 370px) {
+  .filters,
+  .field-pair {
+    grid-template-columns: 1fr;
+  }
+  .session-heading h1,
+  .heading h1 {
+    font-size: 22px;
+  }
+}
+
+body:has(.toast) main {
+  padding-bottom: calc(240px + env(safe-area-inset-bottom));
+}
