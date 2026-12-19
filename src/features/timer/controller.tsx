@@ -8,9 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import { chime, enableAudio } from "./sound";
+import { studyPath, useDemo, useStudy } from "@/providers/study-provider";
 import Link from "next/link";
 import { Pause, Timer, X } from "lucide-react";
-import { useStudy } from "@/providers/study-provider";
 import {
   due,
   clock,
@@ -180,6 +180,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 }
 
 export function TimerIndicator() {
+  const demo = useDemo();
   const state = useStudy();
   const { now } = useTimer();
   const timer = state.status === "ready" ? state.data.activeTimer : null;
@@ -187,7 +188,7 @@ export function TimerIndicator() {
   const paused = timer.status === "paused";
   const Icon = paused ? Pause : Timer;
   return (
-    <Link href="/focus" className="live-timer" title={timer.subject}>
+    <Link href={studyPath("/focus", demo)} className="live-timer" title={timer.subject}>
       <Icon size={16} />
       <span>
         {paused ? "Dijeda" : timer.phase === "focus" ? "Fokus" : "Istirahat"}

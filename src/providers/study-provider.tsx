@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   createContext,
   useContext,
   useEffect,
@@ -22,7 +23,9 @@ import {
   storageKey,
   StorageConflict,
 } from "@/storage/local-storage";
-import { UnreadableStudyData } from "@/storage/repository";
+import { useSearchParams } from "next/navigation";
+import { DemoRepository } from "@/storage/demo";
+import { UnreadableStudyData, type StudyRepository } from "@/storage/repository";
 
 export type Ready = {
   status: "ready";
@@ -36,12 +39,47 @@ export function useStudy() {
 }
 
 export function StudyProvider({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<main role="status">Memuat aplikasi…</main>}>
+      <ModeBoundary>{children}</ModeBoundary>
+    </Suspense>
+  );
+}
+
+const DemoContext = createContext(false);
+export function useDemo() {
+  return useContext(DemoContext);
+}
+
+export function studyPath(path: string, demo: boolean) {
+  return demo ? path + "?demo=1" : path;
+}
+
+function ModeBoundary({ children }: { children: ReactNode }) {
+  const demo = useSearchParams().get("demo") === "1";
+  const previous = useRef(demo);
+  useEffect(() => {
+    if (previous.current !== demo) {
+      document.getElementById(demo ? "demo-notice" : "content")?.focus();
+      previous.current = demo;
+    }
+  }, [demo]);
+  // A mode change also discards drafts, undo callbacks and timer effects.
+  return (
+    <DemoContext.Provider value={demo}>
+      <Store key={demo ? "demo" : "personal"}>{children}</Store>
+    </DemoContext.Provider>
+  );
+}
+
+function Store({ children }: { children: ReactNode }) {
+  const demo = useDemo();
   const [state, setState] = useState<State>({ status: "loading" });
   const [dataset, setDataset] = useState(0);
   const writer = useRef<Ready["commit"] | null>(null);
   useEffect(() => {
     const replacements =
-      typeof BroadcastChannel === "function"
+      !demo && typeof BroadcastChannel === "function"
         ? new BroadcastChannel(storageKey + ":replacement")
         : null;
     if (replacements)
@@ -50,7 +88,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
         void refresh();
       };
     let revision = 0;
-    let repository: LocalStorageRepository | undefined;
+    let repository: StudyRepository | undefined;
     let latest: StudyData | undefined;
     let busy = false;
     function publish(data: StudyData) {
@@ -90,7 +128,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       const current = ++revision;
       latest = undefined;
       try {
-        repository ??= new LocalStorageRepository();
+        repository ??= demo ? new DemoRepository() : new LocalStorageRepository();
         const data = await repository.load();
         if (current === revision) publish(data ?? newStudyData());
       } catch (error) {
@@ -105,7 +143,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       if (event.key === storageKey || event.key === null) void refresh();
     }
     void refresh();
-    window.addEventListener("storage", sync);
+    if (!demo) window.addEventListener("storage", sync);
     window.addEventListener("pageshow", refresh);
     return () => {
       replacements?.close();
@@ -114,7 +152,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", sync);
       window.removeEventListener("pageshow", refresh);
     };
-  }, []);
+  }, [demo]);
   return (
     <StudyContext.Provider key={dataset} value={state}>
       {children}

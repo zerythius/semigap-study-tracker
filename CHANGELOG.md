@@ -1,5 +1,9 @@
 # Release notes
 
+## v2.0.1 · Interactive demo
+
+Explore 30 days of sample activity, edit a session, adjust a goal or try the timer. The demo runs entirely in memory and leaves your browser records unchanged. Choose **Keluar demo** to return.
+
 ## v2.0.0 · Web edition
 
 Semigap now runs in the browser with an Indonesian interface, responsive dark layout and keyboard navigation.
