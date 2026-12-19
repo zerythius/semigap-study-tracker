@@ -1,3 +1,4 @@
+import { EmailPanel } from "./email-panel";
 import {
   Cloud,
   CloudCheck,
@@ -219,6 +220,7 @@ export function AccountPanel({ state }: { state?: Ready }) {
         )}
       </div>
       {notice && <p role="status">{notice}</p>}
+      <EmailPanel account={account} />
       {!open && error && <p role="alert">{error}</p>}
       <dialog
         ref={ref}
@@ -305,7 +307,7 @@ export function AccountPanel({ state }: { state?: Ready }) {
                   ) : mode === "reset" ? (
                     "Masukkan kode yang kamu simpan sebelumnya. Mengganti kata sandi akan mengeluarkan semua perangkat."
                   ) : mode === "register" ? (
-                    "Setelah masuk, buat kode pemulihan di Pengaturan. Tanpa kode itu, kata sandi yang terlupa tidak bisa dipulihkan."
+                    "Simpan kata sandi dengan aman. Setelah masuk, siapkan pemulihan akun di Pengaturan."
                   ) : (
                     "Data lokal tetap di perangkat ini sampai kamu memilih untuk menyalinnya."
                   )}

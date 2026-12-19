@@ -1,8 +1,9 @@
 import { cloudEnabled } from "../../../server/cloud-config";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { cloudRequest, version } from "../../../domain/cloud";
+import { deliver, emailChallenge, mailer } from "../../../server/mail";
+import { cloudRequest, version, emailAddress } from "../../../domain/cloud";
 import { studySchema } from "../../../domain/study";
 import { newStudyData } from "../../../domain/defaults";
 import { createVerifier, matches } from "../../../server/password";
@@ -16,6 +17,9 @@ const reply = (status: number, data: unknown = {}) =>
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
+const verificationHash = (session: string, email: string, code: string) =>
+  sha(JSON.stringify(["verify", session, email, code]));
+const ownerRow = z.object({ owner: z.uuid() }).nullable();
 const identity = z.object({ id: z.uuid() });
 const row = identity.extend({
   username: z.string(),
@@ -40,7 +44,7 @@ async function query<T>(command: Operation, schema: z.ZodType<T>): Promise<T> {
   return schema.parse(await response.json());
 }
 
-async function allowed(req: NextRequest, name: string) {
+async function allowed(req: NextRequest, name: string, destination?: string) {
   // Use only the platform-supplied address when deployed on Vercel.
   const address = process.env.VERCEL
     ? req.headers.get("x-vercel-forwarded-for")
@@ -60,7 +64,10 @@ async function allowed(req: NextRequest, name: string) {
   }
   return (
     (await hits("ip:" + (address ?? "local"))) <= 60 &&
-    (await hits("user:" + name)) <= 10
+    (await hits("user:" + name)) <= 10 &&
+    (!destination ||
+      ((await hits("mail:" + destination)) <= 5 &&
+        (await hits("send:" + name)) <= 3))
   );
 }
 
@@ -112,6 +119,74 @@ export async function POST(req: NextRequest) {
       sameSite: "lax" as const,
       path: "/",
     };
+    if (cmd.action === "emailInfo") {
+      if (!mailer()) return reply(200, { enabled: false });
+      if (!cmd.id) return reply(200, { enabled: true });
+      if (!token) return reply(401);
+      const result = await query(
+        { op: "emailInfo", id: cmd.id, digest },
+        z.object({ verified: emailAddress.nullable() }).nullable(),
+      );
+      return result
+        ? reply(200, { enabled: true, verified: result.verified })
+        : reply(401);
+    }
+    if (cmd.action === "emailStart") {
+      const config = mailer();
+      if (!config) return reply(503);
+      if (!(await allowed(req, "recover:" + cmd.username, cmd.email)))
+        return reply(429);
+      // Do the account lookup and delivery out of the public response path.
+      after(async () => {
+        try {
+          const { code, expires } = emailChallenge();
+          const result = await query(
+            {
+              op: "emailStart",
+              username: cmd.username,
+              email: cmd.email,
+              codeHash: sha("reset:" + cmd.username + ":" + code),
+              expires,
+            },
+            z.object({ verified: emailAddress }).nullable(),
+          );
+          if (result) await deliver(config, result.verified, code, "reset");
+        } catch {
+          console.warn("Account recovery delivery unavailable");
+        }
+      });
+      return reply(202);
+    }
+    if (cmd.action === "emailFinish") {
+      if (!mailer()) return reply(503);
+      if (!(await allowed(req, "redeem:" + cmd.username))) return reply(429);
+      const result = await query(
+        {
+          op: "emailFinish",
+          username: cmd.username,
+          verifier: await createVerifier(cmd.password),
+          codeHash: sha("reset:" + cmd.username + ":" + cmd.code),
+        },
+        identity.nullable(),
+      );
+      return reply(result ? 200 : 401);
+    }
+    if (cmd.action === "verifyFinish") {
+      if (!mailer()) return reply(503);
+      if (!token) return reply(401);
+      if (!(await allowed(req, "verify:" + cmd.id))) return reply(429);
+      const result = await query(
+        {
+          op: "verifyFinish",
+          id: cmd.id,
+          digest,
+          email: cmd.email,
+          codeHash: verificationHash(digest, cmd.email, cmd.code),
+        },
+        ownerRow,
+      );
+      return reply(result ? 200 : 401);
+    }
     if (cmd.action === "read") {
       if (!token) return reply(401);
       const result = await query(
@@ -137,7 +212,7 @@ export async function POST(req: NextRequest) {
       if (token) {
         const deleted = await query(
           { op: "logout", digest, id: cmd.id },
-          z.object({ owner: z.uuid() }).nullable(),
+          ownerRow,
         );
         if (!deleted) return reply(401);
       }
@@ -161,13 +236,15 @@ export async function POST(req: NextRequest) {
         z.object({ version }).nullable(),
       );
       if (result) return reply(200, result);
-      const active = await query(
-        { op: "owner", digest, id: cmd.id },
-        z.object({ owner: z.uuid() }).nullable(),
-      );
+      const active = await query({ op: "owner", digest, id: cmd.id }, ownerRow);
       return reply(active ? 409 : 401);
     }
-    if (cmd.action === "rotate" || cmd.action === "delete") {
+    if (
+      cmd.action === "rotate" ||
+      cmd.action === "delete" ||
+      cmd.action === "verifyStart" ||
+      cmd.action === "emailRemove"
+    ) {
       if (!token) return reply(401);
       const owner = await query(
         { op: "authorize", id: cmd.id, digest },
@@ -176,15 +253,43 @@ export async function POST(req: NextRequest) {
           .nullable(),
       );
       if (!owner) return reply(401);
-      if (!(await allowed(req, owner.username))) return reply(429);
+      if (
+        !(await allowed(
+          req,
+          owner.username,
+          cmd.action === "verifyStart" ? cmd.email : undefined,
+        ))
+      )
+        return reply(429);
       if (!(await matches(cmd.password, owner.verifier))) return reply(401);
       const guard = { id: owner.id, digest, verifier: owner.verifier };
+      if (cmd.action === "emailRemove") {
+        const removed = await query({ op: "emailRemove", ...guard }, ownerRow);
+        return reply(removed ? 200 : 401);
+      }
+      if (cmd.action === "verifyStart") {
+        const config = mailer();
+        if (!config) return reply(503);
+        const { code, expires } = emailChallenge();
+        const created = await query(
+          {
+            op: "verifyStart",
+            ...guard,
+            expires,
+            codeHash: verificationHash(digest, cmd.email, code),
+          },
+          ownerRow,
+        );
+        if (!created) return reply(401);
+        await deliver(config, cmd.email, code, "verify");
+        return reply(200);
+      }
       if (cmd.action === "rotate") {
         const code = randomBytes(16).toString("hex");
         const expires = Date.now() + 365 * 86400_000;
         const created = await query(
           { op: "rotate", ...guard, codeHash: sha(code), expires },
-          z.object({ owner: z.uuid() }).nullable(),
+          ownerRow,
         );
         return created
           ? reply(200, { code: code.match(/.{4}/g)!.join("-"), expires })
@@ -247,7 +352,7 @@ export async function POST(req: NextRequest) {
         verifier,
         expires: Date.now() + ttl * 1000,
       },
-      z.object({ owner: z.uuid() }).nullable(),
+      ownerRow,
     );
     if (!issued) return reply(401);
     const response = reply(200);

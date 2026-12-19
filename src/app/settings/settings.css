@@ -283,3 +283,20 @@
   border-radius: 10px;
   font: 600 1rem/1.65 monospace;
 }
+.email-panel > p {
+  color: #c0cfc8;
+  margin: 10px 0 0;
+}
+.email-panel .account-security {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+.email-panel .account-security button {
+  color: var(--color-accent);
+}
+.email-panel dialog .backup-buttons button {
+  white-space: normal;
+  line-height: 1.35;
+  padding-block: 8px;
+}

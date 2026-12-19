@@ -49,6 +49,7 @@ jobs:
           done
       - name: Test recovery and account deletion against disposable SQLite
         env:
+          SEMIGAP_TEST_MAIL: "1"
           SEMIGAP_WORKER_URL: http://127.0.0.1:3399
           SEMIGAP_SERVICE_KEY: local-test-only
         run: |

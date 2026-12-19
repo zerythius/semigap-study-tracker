@@ -26,7 +26,10 @@ export const useAccount = () => useContext(AccountContext);
 
 const channelName = "semigap:account";
 export async function changeAccount(
-  command: Exclude<CloudRequest, { action: "read" | "save" }>,
+  command: Extract<
+    CloudRequest,
+    { action: "login" | "register" | "logout" | "delete" }
+  >,
 ) {
   await request(command);
   if (typeof BroadcastChannel === "function") {

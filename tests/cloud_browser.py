@@ -1,6 +1,8 @@
 """Two isolated browser profiles against a disposable local database only."""
 import os
 import sys
+import re
+import time
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from browser import audit
@@ -33,6 +35,52 @@ def capture(page, name):
                         animations="disabled")
 
 
+def inbox(page, address, subject):
+    for _ in range(60):
+        mail = page.request.get(f"http://127.0.0.1:3399/inbox/{address}").json()
+        if mail:
+            assert mail["to"] == [address] and subject in mail["subject"]
+            return re.search(r"[0-9a-f]{4}(?:-[0-9a-f]{4}){2}", mail["text"]).group()
+        time.sleep(0.1)
+    raise AssertionError("No message in the simulated inbox")
+
+
+def check_email(desktop, mobile, password):
+    address = username + "@example.test"
+    dialog = desktop.get_by_role("dialog")
+    button(desktop, "Verifikasi email").click()
+    dialog.get_by_label("Alamat email").fill(address)
+    dialog.get_by_label("Kata sandi saat ini").fill(password)
+    audit(desktop)
+    button(dialog, "Kirim kode").click()
+    dialog.get_by_label("Kode email").fill(inbox(desktop, address, "Verifikasi"))
+    button(dialog, "Verifikasi").click()
+    expect(desktop.get_by_text(address, exact=True)).to_be_visible()
+    desktop.reload()
+    expect(desktop.get_by_text(address, exact=True)).to_be_visible()
+    prompt = mobile.get_by_role("dialog")
+    button(mobile, "Pulihkan lewat email").click()
+    prompt.get_by_label("Nama pengguna").fill(username)
+    prompt.get_by_label("Alamat email").fill(address)
+    button(prompt, "Kirim kode").click()
+    prompt.get_by_label("Kode email").fill(inbox(mobile, address, "Atur ulang"))
+    password = "recovered through fixture"
+    prompt.get_by_label("Kata sandi baru").fill(password)
+    audit(mobile)
+    button(prompt, "Simpan kata sandi").click()
+    expect(mobile.get_by_text("Kata sandi diperbarui.", exact=False)).to_be_visible()
+    button(desktop, "Perbarui").click()
+    expect(button(desktop, "Masuk")).to_be_visible()
+    sign_in(desktop, "Masuk", password)
+    expect(desktop.locator(".goal-info")).to_contain_text("16 jam")
+    button(desktop, "Lepas email").click()
+    dialog.get_by_label("Kata sandi saat ini").fill(password)
+    button(dialog, "Lepas email").click()
+    expect(button(desktop, "Verifikasi email")).to_be_visible()
+    print(engine_name, "simulated mail verification, recovery and removal passed", flush=True)
+    return password
+
+
 def check(browser):
     desktop = browser.new_page(viewport={"width": 1440, "height": 1000})
     mobile = browser.new_page(viewport={"width": 390, "height": 844})
@@ -41,6 +89,10 @@ def check(browser):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.set_default_timeout(20000)
 
+    # Register interception before any navigation. Enabling request interception
+    # mid-page can interrupt outstanding WebKit route prefetches.
+    offline = False
+    desktop.route("**/api/cloud", lambda route: route.abort() if offline else route.continue_())
     desktop.goto(origin, wait_until="domcontentloaded")
     button(desktop, "Tambah sesi").click()
     desktop.locator('input[name="subject"]').fill("Kalkulus")
@@ -85,6 +137,7 @@ def check(browser):
     calls = []
     mobile.on("request", lambda r: calls.append(r.url))
     mobile.goto(settings + "?demo=1", wait_until="domcontentloaded")
+    expect(mobile.get_by_role("region", name="Mode demo")).to_be_visible()
     expect(mobile.locator(".account-panel")).to_have_count(0)
     assert origin + "/api/cloud" not in calls
     button(desktop, "Keluar").click()
@@ -115,6 +168,10 @@ def check(browser):
     expect(button(mobile, "Masuk")).to_be_visible()
     sign_in(desktop, "Masuk", new_password)
     expect(desktop.locator(".goal-info")).to_contain_text("16 jam")
+    if os.getenv("SEMIGAP_TEST_MAIL") == "1":
+        new_password = check_email(desktop, mobile, new_password)
+    else:
+        expect(button(desktop, "Verifikasi email")).to_have_count(0)
     button(desktop, "Hapus akun").click()
     dialog.get_by_label("Ketik nama pengguna tanpa @").fill(username)
     dialog.get_by_label("Kata sandi").fill(new_password)
@@ -122,7 +179,7 @@ def check(browser):
     button(dialog, "Hapus akun").click()
     expect(button(desktop, "Masuk")).to_be_visible()
     assert desktop.evaluate("k => localStorage.getItem(k)", key) == local
-    desktop.route("**/api/cloud", lambda route: route.abort())
+    offline = True
     desktop.reload()
     button(desktop, "Gunakan data lokal tanpa sinkronisasi").click()
     expect(desktop.locator(".goal-info strong")).to_have_text("25 mnt")

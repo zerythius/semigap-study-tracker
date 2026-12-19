@@ -39,3 +39,20 @@ test("the stage marker and Worker protocol must both match", async () => {
   await expect(checkDeployment(env, ready("production", 1))).rejects.toThrow();
   expect(await checkDeployment(env, ready("production"))).toBe(true);
 });
+test("rejects incomplete mail configuration, simulated delivery on Vercel and missing email migrations", async () => {
+  const mailEnv = {
+    ...env,
+    RESEND_API_KEY: "fixture",
+    SEMIGAP_MAIL_FROM: "send@example.test",
+  };
+  const ready = (email) => async () =>
+    Response.json({ stage: "production", protocol: 2, email });
+  await expect(
+    checkDeployment({ ...env, SEMIGAP_TEST_MAIL: "1" }, ready(1)),
+  ).rejects.toThrow();
+  await expect(
+    checkDeployment({ ...env, RESEND_API_KEY: "fixture" }, ready(1)),
+  ).rejects.toThrow();
+  await expect(checkDeployment(mailEnv, ready(0))).rejects.toThrow();
+  expect(await checkDeployment(mailEnv, ready(1))).toBe(true);
+});

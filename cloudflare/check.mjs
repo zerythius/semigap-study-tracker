@@ -1,3 +1,4 @@
+import { z } from "zod";
 // Do not print the endpoint, credential, or response body in build logs.
 export async function checkDeployment(env, send = fetch) {
   const {
@@ -5,6 +6,15 @@ export async function checkDeployment(env, send = fetch) {
     SEMIGAP_SERVICE_KEY: key,
     VERCEL_ENV: stage,
   } = env;
+  const mail = Boolean(env.RESEND_API_KEY || env.SEMIGAP_MAIL_FROM);
+  if (
+    mail &&
+    (!env.RESEND_API_KEY?.trim() ||
+      !z.email().max(254).safeParse(env.SEMIGAP_MAIL_FROM?.trim()).success)
+  )
+    throw Error("Incomplete mail settings.");
+  if (env.SEMIGAP_TEST_MAIL && (stage || env.VERCEL))
+    throw Error("Simulated mail is local only.");
   const deployed = stage === "preview" || stage === "production";
   if (!url && !key && stage !== "production") return false;
   if (!url || !key) throw Error("Both cloud settings are required.");
@@ -30,7 +40,11 @@ export async function checkDeployment(env, send = fetch) {
   });
   if (!response.ok) throw Error("D1 readiness check failed.");
   const result = await response.json();
-  if (result?.protocol !== 2 || result.stage !== stage)
+  if (
+    result?.protocol !== 2 ||
+    result.stage !== stage ||
+    (mail && result.email !== 1)
+  )
     throw Error("D1 stage or schema mismatch.");
   return true;
 }

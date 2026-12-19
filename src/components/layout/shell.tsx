@@ -55,6 +55,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link
               key={url}
               href={studyPath(url, demo)}
+              // Account changes reload settings. Avoid starting speculative
+              // requests there that can outlive the current account.
+              prefetch={path === "/settings" ? false : null}
               aria-label={title}
               title={title}
               aria-current={url === path ? "page" : undefined}

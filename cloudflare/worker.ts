@@ -7,7 +7,15 @@ export interface Database {
   };
 }
 type Env = { DB: Database; SERVICE_SECRET: string };
+type Access = { id: string; digest: string };
+type Challenge = { codeHash: string; expires: number };
 export type Operation =
+  | ({ op: "emailInfo" } & Access)
+  | ({ op: "verifyStart"; verifier: string } & Access & Challenge)
+  | ({ op: "verifyFinish"; email: string; codeHash: string } & Access)
+  | ({ op: "emailRemove"; verifier: string } & Access)
+  | ({ op: "emailStart"; username: string; email: string } & Challenge)
+  | { op: "emailFinish"; username: string; codeHash: string; verifier: string }
   | { op: "ready" }
   | { op: "authorize"; digest: string; id: string }
   | {
@@ -57,10 +65,76 @@ async function execute(db: Database, command: Operation) {
   const now = Date.now();
   switch (command.op) {
     case "ready":
-      return first(`SELECT environment AS stage, 2 AS protocol FROM deployment
+      return first(`SELECT environment AS stage, 2 AS protocol,
+        EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='clear_email_challenges') AND
+        EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_email') AS email
+        FROM deployment
         WHERE singleton=1 AND EXISTS (SELECT 1 FROM sqlite_master
           WHERE type='trigger' AND name='revoke_on_password_change')
         AND EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='recovery_codes')`);
+    case "emailInfo":
+      return first(
+        `SELECT verified FROM sessions LEFT JOIN account_email USING(owner)
+        WHERE owner=? AND digest=? AND expires>?`,
+        command.id,
+        command.digest,
+        now,
+      );
+    case "verifyStart":
+      return first(
+        `INSERT INTO account_email(owner,verify_hash,verify_until)
+        SELECT id,?,? FROM accounts JOIN sessions ON owner=id
+        WHERE id=? AND digest=? AND expires>? AND verifier=?
+        ON CONFLICT(owner) DO UPDATE SET verify_hash=excluded.verify_hash,verify_until=excluded.verify_until
+        RETURNING owner`,
+        command.codeHash,
+        command.expires,
+        command.id,
+        command.digest,
+        now,
+        command.verifier,
+      );
+    case "verifyFinish":
+      return first(
+        `UPDATE account_email SET verified=?,verify_hash=NULL,verify_until=NULL,
+        reset_hash=NULL,reset_until=NULL WHERE owner=? AND verify_hash=? AND verify_until>?
+        AND owner=(SELECT owner FROM sessions WHERE digest=? AND expires>?) RETURNING owner`,
+        command.email,
+        command.id,
+        command.codeHash,
+        now,
+        command.digest,
+        now,
+      );
+    case "emailRemove":
+      return first(
+        `DELETE FROM account_email WHERE owner=(
+        SELECT id FROM accounts JOIN sessions ON id=owner WHERE id=? AND digest=? AND expires>? AND verifier=?
+        ) RETURNING owner`,
+        command.id,
+        command.digest,
+        now,
+        command.verifier,
+      );
+    case "emailStart":
+      return first(
+        `UPDATE account_email SET reset_hash=?,reset_until=?
+        WHERE verified=? AND owner=(SELECT id FROM accounts WHERE username=?) RETURNING verified`,
+        command.codeHash,
+        command.expires,
+        command.email,
+        command.username,
+      );
+    case "emailFinish":
+      return first(
+        `UPDATE accounts SET verifier=? WHERE username=? AND id=(
+        SELECT owner FROM account_email WHERE verified IS NOT NULL AND reset_hash=? AND reset_until>?
+        ) RETURNING id`,
+        command.verifier,
+        command.username,
+        command.codeHash,
+        now,
+      );
     case "authorize":
       return first(
         `SELECT id, username, verifier FROM accounts JOIN sessions ON owner=id

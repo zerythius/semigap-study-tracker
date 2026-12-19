@@ -37,3 +37,20 @@ BEGIN
   DELETE FROM sessions WHERE owner=NEW.id;
   DELETE FROM recovery_codes WHERE owner=NEW.id;
 END;
+
+-- Optional email recovery. Pending verification only stores a digest bound
+-- to the address and originating session. Never place addresses in snapshots.
+CREATE TABLE IF NOT EXISTS account_email (
+  owner TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  verified TEXT,
+  verify_hash TEXT,
+  verify_until INTEGER,
+  reset_hash TEXT,
+  reset_until INTEGER
+);
+CREATE TRIGGER IF NOT EXISTS clear_email_challenges
+AFTER UPDATE OF verifier ON accounts WHEN OLD.verifier <> NEW.verifier
+BEGIN
+  UPDATE account_email SET verify_hash=NULL, verify_until=NULL,
+    reset_hash=NULL, reset_until=NULL WHERE owner=NEW.id;
+END;

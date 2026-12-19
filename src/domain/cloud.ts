@@ -27,7 +27,40 @@ export const credentials = z.strictObject({
 export const account = z.strictObject({ id: z.uuid(), username });
 export type Account = z.infer<typeof account>;
 export const version = z.int().nonnegative();
+export const emailAddress = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email().max(254));
+export const emailCode = z
+  .string()
+  .max(24)
+  .transform((value) => value.replace(/[- ]/g, "").toLowerCase())
+  .pipe(z.string().regex(/^[a-f0-9]{12}$/));
+export const emailRequest = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("emailInfo"), id: z.uuid().optional() }),
+  reauth.extend({ action: z.literal("verifyStart"), email: emailAddress }),
+  z.strictObject({
+    action: z.literal("verifyFinish"),
+    id: z.uuid(),
+    email: emailAddress,
+    code: emailCode,
+  }),
+  reauth.extend({ action: z.literal("emailRemove") }),
+  z.strictObject({
+    action: z.literal("emailStart"),
+    username,
+    email: emailAddress,
+  }),
+  z.strictObject({
+    action: z.literal("emailFinish"),
+    username,
+    code: emailCode,
+    password,
+  }),
+]);
 export const cloudRequest = z.discriminatedUnion("action", [
+  ...emailRequest.options,
   credentials,
   recovery,
   reauth.extend({ action: z.literal("rotate") }),

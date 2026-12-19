@@ -211,6 +211,7 @@ test("readiness checks the database marker and reset trigger", async () => {
   expect(await privateQuery({ op: "ready" })).toEqual({
     stage: "preview",
     protocol: 2,
+    email: 1,
   });
   store.db.exec("DROP TRIGGER revoke_on_password_change");
   expect(await privateQuery({ op: "ready" })).toBeNull();
@@ -340,4 +341,211 @@ test("a failed revocation rolls back the password update and code consumption", 
   store.db.exec("DROP TRIGGER fixture_failure");
   await auth(login);
   expect((await send(cmd)).status).toBe(200);
+});
+
+// Exercise the actual route and Worker, replacing only the Next after-response
+// queue and outbound mail provider. No network or real mailbox is needed.
+const pending = vi.hoisted(() => [] as Array<() => Promise<void>>);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (job: () => Promise<void>) => pending.push(job),
+}));
+const email = "student@example.test";
+const startMail = { action: "emailStart", username: signup.username, email };
+const mailReset = (code: string) => ({
+  action: "emailFinish",
+  username: signup.username,
+  code,
+  password: "replacement test secret",
+});
+function fakeMail() {
+  const upstream = globalThis.fetch;
+  vi.stubEnv("RESEND_API_KEY", "fixture-only");
+  vi.stubEnv("SEMIGAP_MAIL_FROM", "team@example.test");
+  vi.stubEnv("SEMIGAP_TEST_MAIL", "");
+  const box: { to: string[]; subject: string; text: string }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url === "https://worker.example") return upstream(url, init);
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(init.redirect).toBe("error");
+    expect(new Headers(init.headers).get("authorization")).toBe(
+      "Bearer fixture-only",
+    );
+    box.push(JSON.parse(String(init.body)));
+    return Response.json({ id: "accepted" });
+  });
+  return box;
+}
+type Inbox = ReturnType<typeof fakeMail>;
+const latest = (box: Inbox) =>
+  box.at(-1)!.text.match(/[a-f0-9]{4}(?:-[a-f0-9]{4}){2}/)![0];
+async function recoverMail(payload = startMail) {
+  const response = await send(payload);
+  expect(response.status).toBe(202);
+  expect(await response.json()).toEqual({});
+  expect(pending).toHaveLength(1);
+  await pending.shift()!();
+}
+async function begin(cookie: string, box: Inbox, address = email) {
+  const { id } = await profile(cookie);
+  const response = await send(
+    { action: "verifyStart", id, password: signup.password, email: address },
+    cookie,
+  );
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({});
+  expect(box.at(-1)?.to).toEqual([address.toLowerCase()]);
+  return { action: "verifyFinish", code: latest(box), id, email: address };
+}
+async function linked() {
+  const box = fakeMail(),
+    cookie = await auth();
+  const cmd = await begin(cookie, box);
+  expect((await send(cmd, cookie)).status).toBe(200);
+  return { box, cookie, id: cmd.id };
+}
+test("without a provider email delivery is disabled, and invalid addresses are rejected", async () => {
+  vi.stubEnv("RESEND_API_KEY", "");
+  vi.stubEnv("SEMIGAP_TEST_MAIL", "");
+  expect(await (await send({ action: "emailInfo" })).json()).toEqual({
+    enabled: false,
+  });
+  expect((await send(startMail)).status).toBe(503);
+  expect((await send({ ...startMail, email: "invalid" })).status).toBe(400);
+});
+test("verification requires the original session and address, confirms once and stays out of study backups", async () => {
+  const box = fakeMail(),
+    a = await auth(),
+    b = await auth(login);
+  const cmd = await begin(a, box, email.toUpperCase());
+  expect((await send(cmd, b)).status).toBe(401);
+  expect((await send({ ...cmd, email: "other@example.test" }, a)).status).toBe(
+    401,
+  );
+  await recoverMail();
+  expect(box).toHaveLength(1);
+  expect((await send(cmd, a)).status).toBe(200);
+  expect((await send(cmd, a)).status).toBe(401);
+  expect(
+    await (await send({ action: "emailInfo", id: cmd.id }, b)).json(),
+  ).toEqual({ enabled: true, verified: email });
+  expect(await (await send(read, a)).text()).not.toContain(email);
+  expect(await (await send({ action: "emailInfo" })).json()).toEqual({
+    enabled: true,
+  });
+});
+test("mail recovery gives identical public replies and sends only for the verified pair", async () => {
+  const { box, cookie, id } = await linked();
+  await recoverMail({ ...startMail, username: "unlinked" });
+  await recoverMail({ ...startMail, email: "missing@example.test" });
+  expect(box).toHaveLength(1);
+  await recoverMail();
+  expect(box).toHaveLength(2);
+  const cmd = mailReset(latest(box));
+  const row = store.db.prepare("SELECT reset_hash FROM account_email").get()!;
+  expect(row.reset_hash).toMatch(/^[a-f0-9]{64}$/);
+  expect((await send(cmd)).status).toBe(200);
+  expect((await send(cmd)).status).toBe(401);
+  expect((await send(read, cookie)).status).toBe(401);
+  const next = await auth({ ...login, password: cmd.password });
+  expect(
+    (await (await send({ action: "emailInfo", id }, next)).json()).verified,
+  ).toBe(email);
+});
+test("expired verification and superseded or expired reset codes are rejected", async () => {
+  const box = fakeMail(),
+    a = await auth();
+  const first = await begin(a, box);
+  store.db.exec("UPDATE account_email SET verify_until=0");
+  expect((await send(first, a)).status).toBe(401);
+  expect((await send(await begin(a, box), a)).status).toBe(200);
+  await recoverMail();
+  const old = latest(box);
+  await recoverMail();
+  expect((await send(mailReset(old))).status).toBe(401);
+  store.db.exec("UPDATE account_email SET reset_until=0");
+  expect((await send(mailReset(latest(box)))).status).toBe(401);
+});
+test("address changes keep the old mailbox until confirmed, then invalidate its pending reset", async () => {
+  const { box, cookie, id } = await linked();
+  const change = await begin(cookie, box, "new@example.test");
+  await recoverMail();
+  const old = latest(box);
+  expect((await send(change, cookie)).status).toBe(200);
+  expect((await send(mailReset(old))).status).toBe(401);
+  const remove = { action: "emailRemove", id, password: signup.password };
+  expect(
+    (await send({ ...remove, password: "incorrect password" }, cookie)).status,
+  ).toBe(401);
+  await recoverMail({ ...startMail, email: change.email });
+  expect(box.at(-1)?.to).toEqual([change.email]);
+  expect((await send(remove, cookie)).status).toBe(200);
+  expect((await send(mailReset(latest(box)))).status).toBe(401);
+});
+test("offline recovery invalidates all pending email challenges, and account deletion clears the address", async () => {
+  const { box, cookie, id } = await linked();
+  const code = await rotate(cookie);
+  await recoverMail();
+  const cmd = mailReset(latest(box));
+  expect((await send(reset(code))).status).toBe(200);
+  expect((await send(cmd)).status).toBe(401);
+  const password = reset(code).password;
+  const next = await auth({ ...login, password });
+  expect(
+    (
+      await send(
+        { action: "delete", id, username: signup.username, password },
+        next,
+      )
+    ).status,
+  ).toBe(200);
+  expect(store.db.prepare("SELECT * FROM account_email").all()).toHaveLength(0);
+});
+test("recovery email delivery is throttled even when there is no matching account", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(1770000000000);
+  const box = fakeMail();
+  for (let n = 0; n < 3; n++) await recoverMail();
+  expect((await send(startMail)).status).toBe(429);
+  expect(box).toHaveLength(0);
+});
+test("provider failures keep the previous verified address and public recovery response", async () => {
+  const { cookie, id } = await linked();
+  const normal = globalThis.fetch;
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+    url === "https://api.resend.com/emails"
+      ? Promise.resolve(new Response(null, { status: 503 }))
+      : normal(url, init),
+  );
+  const failed = await send(
+    {
+      action: "verifyStart",
+      id,
+      password: signup.password,
+      email: "changed@example.test",
+    },
+    cookie,
+  );
+  expect(failed.status).toBe(503);
+  expect(
+    (await (await send({ action: "emailInfo", id }, cookie)).json()).verified,
+  ).toBe(email);
+  const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+  await recoverMail();
+  expect(log).toHaveBeenCalledWith("Account recovery delivery unavailable");
+  expect(JSON.stringify(log.mock.calls)).not.toContain(email);
+});
+test("email reset retires the offline code and pending verification in the same transaction", async () => {
+  const { cookie, box, id } = await linked();
+  const backup = await rotate(cookie);
+  await begin(cookie, box, "different@example.test");
+  await recoverMail();
+  const cmd = mailReset(latest(box));
+  const attempts = await Promise.all([send(cmd), send(cmd)]);
+  expect(attempts.map((item) => item.status).sort()).toEqual([200, 401]);
+  expect((await send(reset(backup))).status).toBe(401);
+  expect(
+    store.db
+      .prepare("SELECT verify_hash,reset_hash FROM account_email WHERE owner=?")
+      .get(id),
+  ).toEqual({ verify_hash: null, reset_hash: null });
 });

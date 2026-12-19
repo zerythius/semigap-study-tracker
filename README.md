@@ -35,7 +35,9 @@ Older v2 backups load with an empty schedule. New JSON exports include schedules
 
 Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
 
-- **Lupa kata sandi?** accepts your username, recovery code and a new password. Codes expire after 365 days or upon replacement. Reset signs out every device. Sign in again and generate a new code. If you lose both the password and the code, there is no email fallback.
+- **Lupa kata sandi?** accepts your username, recovery code and a new password. Codes expire after 365 days or upon replacement. Reset signs out every device. Sign in again and generate a new code. Keep this offline code even if you also verify a recovery email.
+- **Verifikasi email** is optional and only appears when delivery is enabled. Enter your current password, then confirm the 12-character code in the same signed-in browser within 15 minutes. A new address replaces the old one only after confirmation. Choose **Lepas email** to remove it.
+- **Pulihkan lewat email** requests a code for your username and verified address. Use the most recent code and choose a new password. Reset revokes all sessions, email codes and the offline recovery code. Sign in again and generate a fresh offline code. Without a working recovery method there is no reset.
 - **Hapus akun** requires the current password and exact username. Export a backup first. Deletion removes the cloud account, its sessions, recovery code and study snapshot from the active database. Local records and exported files remain.
 - New accounts start empty. To copy this browser’s records, select **Salin data lokal**, review the counts, and confirm before editing the account. Finish or cancel any local timer first. The original stays on this device.
 - **Keluar** returns to this browser’s records. Use a private browser profile on shared devices. Local records remain visible to anyone using that browser profile.
