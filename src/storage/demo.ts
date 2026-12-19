@@ -35,6 +35,24 @@ function sampleData(now: Date) {
       });
     }
   }
+  const samples = [
+    ["utbk", "Penalaran matematika", "08:00", 60, "daily", 15],
+    ["kuliah", "Kalkulus diferensial", "13:30", 90, "weekly", 30],
+    ["mandarin", "Latihan kosakata HSK 1", "19:00", 45, "daily", 10],
+  ] as const;
+  data.schedules = samples.map(
+    ([categoryId, subject, time, minutes, repeat, reminder], i) => ({
+      id: `00000000-0000-4000-9000-00000000000${i}`,
+      date: shift(today, -7),
+      categoryId,
+      subject,
+      time,
+      minutes,
+      repeat,
+      reminder,
+      until: null,
+    }),
+  );
   return studySchema.parse(data);
 }
 

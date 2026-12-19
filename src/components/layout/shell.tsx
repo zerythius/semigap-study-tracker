@@ -1,12 +1,14 @@
 "use client";
 
 import { studyPath, useDemo } from "@/providers/study-provider";
+import { Reminders } from "@/features/schedule/reminders";
 import { TimerIndicator } from "@/features/timer/controller";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
+  CalendarDays,
   FlaskConical,
   LogOut,
   Info,
@@ -21,6 +23,7 @@ import {
 const routes = [
   { path: "/", title: "Ringkasan", icon: LayoutDashboard },
   { path: "/focus", title: "Fokus", icon: Timer },
+  { path: "/schedule", title: "Jadwal", icon: CalendarDays },
   { path: "/sessions", title: "Sesi", icon: BookOpen },
   { path: "/settings", title: "Pengaturan", icon: Settings2 },
 ];
@@ -102,6 +105,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             </section>
           )}
+          <Reminders />
           {children}
         </main>
       </div>

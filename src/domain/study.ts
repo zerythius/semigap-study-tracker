@@ -59,17 +59,30 @@ export function unique(values: readonly (string | number)[]) {
   return new Set(values).size === values.length;
 }
 
+export const scheduleSchema = z.strictObject({
+  id: z.uuid(), subject: label.max(100), categoryId: label,
+  date: studyDate, time: z.iso.time({ precision: -1 }),
+  minutes: manualMinutes,
+  repeat: z.enum(["once", "daily", "weekly", "monthly", "yearly"]),
+  until: studyDate.nullable(),
+  reminder: z.union([z.literal(0), z.literal(5), z.literal(10), z.literal(15),
+    z.literal(30), z.literal(60), z.literal(1440)]).nullable(),
+}).refine(s => !s.until || (s.repeat !== "once" && s.until >= s.date),
+  "Invalid recurrence end");
+export type Schedule = z.infer<typeof scheduleSchema>;
+
 export const studySchema = z.strictObject({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(2), schedules: z.array(scheduleSchema).default([]),
   categories: z.array(category), sessions: z.array(session),
   weeklyGoals: z.array(goal), settings, activeTimer: timer.nullable(),
-}).refine(d => [d.categories, d.sessions, d.weeklyGoals].every(rows =>
+}).refine(d => [d.categories, d.sessions, d.schedules, d.weeklyGoals].every(rows =>
   unique(rows.map(row => row.id))) && unique(d.weeklyGoals.map(g => g.weekStart))
   && unique(d.categories.map(c => categoryKey(c.name))), "Duplicate ID, category or week")
   .refine(d=>!d.activeTimer||!d.sessions.some(s=>s.id===d.activeTimer?.id),"Timer ID already recorded")
   .refine(d => {
     const ids = new Set(d.categories.map(c => c.id));
-    return d.sessions.every(s => ids.has(s.categoryId))
+    return d.schedules.every(s => ids.has(s.categoryId))
+      && d.sessions.every(s => ids.has(s.categoryId))
       && (!d.activeTimer || ids.has(d.activeTimer.categoryId));
   }, "Unknown category");
 

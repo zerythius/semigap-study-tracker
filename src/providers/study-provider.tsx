@@ -16,6 +16,10 @@ import {
 } from "@/features/sessions/model";
 import { transition, type TimerAction } from "@/features/timer/model";
 import { configure, type SettingsAction } from "@/features/settings/model";
+import {
+  changeSchedule,
+  type ScheduleAction,
+} from "@/features/schedule/change";
 import { newStudyData } from "@/domain/defaults";
 import type { StudyData } from "@/domain/study";
 import {
@@ -25,12 +29,17 @@ import {
 } from "@/storage/local-storage";
 import { useSearchParams } from "next/navigation";
 import { DemoRepository } from "@/storage/demo";
-import { UnreadableStudyData, type StudyRepository } from "@/storage/repository";
+import {
+  UnreadableStudyData,
+  type StudyRepository,
+} from "@/storage/repository";
 
 export type Ready = {
   status: "ready";
   data: StudyData;
-  commit: (change: Change | TimerAction | SettingsAction) => Promise<void>;
+  commit: (
+    change: Change | TimerAction | SettingsAction | ScheduleAction,
+  ) => Promise<void>;
 };
 type State = { status: "loading" } | Ready | { status: "error"; raw?: string };
 const StudyContext = createContext<State>({ status: "loading" });
@@ -95,7 +104,9 @@ function Store({ children }: { children: ReactNode }) {
       latest = data;
       setState({ status: "ready", data, commit });
     }
-    async function commit(change: Change | TimerAction | SettingsAction) {
+    async function commit(
+      change: Change | TimerAction | SettingsAction | ScheduleAction,
+    ) {
       if (!repository || !latest || busy || writer.current !== commit)
         throw new SessionConflict();
       const next =
@@ -103,7 +114,9 @@ function Store({ children }: { children: ReactNode }) {
           ? configure(latest, change)
           : change.kind === "timer"
             ? transition(latest, change)
-            : applyChange(latest, change);
+            : change.kind === "schedule"
+              ? changeSchedule(latest, change)
+              : applyChange(latest, change);
       const before = revision;
       busy = true;
       try {
@@ -128,7 +141,9 @@ function Store({ children }: { children: ReactNode }) {
       const current = ++revision;
       latest = undefined;
       try {
-        repository ??= demo ? new DemoRepository() : new LocalStorageRepository();
+        repository ??= demo
+          ? new DemoRepository()
+          : new LocalStorageRepository();
         const data = await repository.load();
         if (current === revision) publish(data ?? newStudyData());
       } catch (error) {
