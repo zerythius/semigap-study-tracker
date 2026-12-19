@@ -917,3 +917,4 @@ main > h1 {
   max-height: 30dvh;
   overflow-y: auto;
 }
+.sync-warning {color: #ffcb91; margin: 0 0 18px;}

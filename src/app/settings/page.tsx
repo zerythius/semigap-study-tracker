@@ -9,6 +9,7 @@ import {
   type SettingsAction,
 } from "@/features/settings/model";
 import { Categories } from "@/features/settings/categories";
+import { AccountPanel } from "@/features/settings/account-panel";
 import { Backup } from "@/features/settings/backup";
 import { enableAudio, chime } from "@/features/timer/sound";
 import "./settings.css";
@@ -39,7 +40,7 @@ function useSave(state: Ready) {
         text:
           e instanceof SettingsError
             ? e.message
-            : "Gagal menyimpan. Periksa izin dan ruang penyimpanan browser.",
+            : "Gagal menyimpan. Periksa koneksi atau ruang penyimpanan.",
       });
     }
   }
@@ -229,6 +230,18 @@ function Preferences({ state }: { state: Ready }) {
 export default function Settings() {
   const demo = useDemo();
   const state = useStudy();
+  if (state.status === "error")
+    return (
+      <>
+        <h1>Pengaturan</h1>
+        <div className="settings">
+          <div>
+            {!demo && <AccountPanel />}
+            <p role="alert">Periksa data lokal di Ringkasan.</p>
+          </div>
+        </div>
+      </>
+    );
   if (state.status !== "ready")
     return (
       <p role="status">
@@ -242,6 +255,7 @@ export default function Settings() {
       <h1>Pengaturan</h1>
       <div className="settings">
         <div>
+          {!demo && <AccountPanel state={state} />}
           <Goals state={state} />
           <Preferences state={state} />
         </div>

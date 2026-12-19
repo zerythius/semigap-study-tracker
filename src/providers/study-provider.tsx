@@ -28,6 +28,8 @@ import {
   StorageConflict,
 } from "@/storage/local-storage";
 import { useSearchParams } from "next/navigation";
+import { AccountBoundary, AccountContext } from "./account";
+import { CloudError, type CloudRepository } from "../storage/cloud";
 import { DemoRepository } from "@/storage/demo";
 import {
   UnreadableStudyData,
@@ -47,10 +49,16 @@ export function useStudy() {
   return useContext(StudyContext);
 }
 
-export function StudyProvider({ children }: { children: ReactNode }) {
+export function StudyProvider({
+  children,
+  enabled,
+}: {
+  children: ReactNode;
+  enabled: boolean;
+}) {
   return (
     <Suspense fallback={<main role="status">Memuat aplikasi…</main>}>
-      <ModeBoundary>{children}</ModeBoundary>
+      <ModeBoundary enabled={enabled}>{children}</ModeBoundary>
     </Suspense>
   );
 }
@@ -64,7 +72,13 @@ export function studyPath(path: string, demo: boolean) {
   return demo ? path + "?demo=1" : path;
 }
 
-function ModeBoundary({ children }: { children: ReactNode }) {
+function ModeBoundary({
+  children,
+  enabled,
+}: {
+  children: ReactNode;
+  enabled: boolean;
+}) {
   const demo = useSearchParams().get("demo") === "1";
   const previous = useRef(demo);
   useEffect(() => {
@@ -76,19 +90,34 @@ function ModeBoundary({ children }: { children: ReactNode }) {
   // A mode change also discards drafts, undo callbacks and timer effects.
   return (
     <DemoContext.Provider value={demo}>
-      <Store key={demo ? "demo" : "personal"}>{children}</Store>
+      {demo || !enabled ? (
+        <Store key={demo ? "demo" : "local"}>{children}</Store>
+      ) : (
+        <AccountBoundary>
+          {(cloud) => <Store cloud={cloud}>{children}</Store>}
+        </AccountBoundary>
+      )}
     </DemoContext.Provider>
   );
 }
 
-function Store({ children }: { children: ReactNode }) {
+function Store({
+  children,
+  cloud,
+}: {
+  children: ReactNode;
+  cloud?: CloudRepository | null;
+}) {
+  const [warning, warn] = useState("");
+  const reload = useRef<() => Promise<void>>(async () => {});
+
   const demo = useDemo();
   const [state, setState] = useState<State>({ status: "loading" });
   const [dataset, setDataset] = useState(0);
   const writer = useRef<Ready["commit"] | null>(null);
   useEffect(() => {
     const replacements =
-      !demo && typeof BroadcastChannel === "function"
+      !cloud && !demo && typeof BroadcastChannel === "function"
         ? new BroadcastChannel(storageKey + ":replacement")
         : null;
     if (replacements)
@@ -97,9 +126,42 @@ function Store({ children }: { children: ReactNode }) {
         void refresh();
       };
     let revision = 0;
-    let repository: StudyRepository | undefined;
+    let repository: StudyRepository | undefined = cloud ?? undefined;
     let latest: StudyData | undefined;
     let busy = false;
+    let polling = false;
+    function failed(error: unknown) {
+      if (error instanceof CloudError && error.status === 401) {
+        writer.current = null;
+        window.location.reload();
+      } else if (error instanceof CloudError && error.status === 413) {
+        warn(
+          "Data terlalu besar untuk akun. Ekspor cadangan JSON sebelum mengurangi data.",
+        );
+      } else warn("Sinkronisasi gagal. Periksa koneksi dan coba lagi.");
+    }
+    async function poll(force = false) {
+      if (!cloud || (!force && (busy || polling)) || writer.current !== commit)
+        return;
+      polling = true;
+      try {
+        const generation = cloud.generation;
+        const data = await cloud.poll();
+        if (writer.current !== commit) return;
+        if (data) {
+          publish(data);
+          if (cloud.generation !== generation) setDataset((n) => n + 1);
+        }
+        warn("");
+      } catch (error) {
+        if (writer.current === commit) failed(error);
+      } finally {
+        polling = false;
+      }
+    }
+    function check() {
+      if (document.visibilityState === "visible") void poll();
+    }
     function publish(data: StudyData) {
       latest = data;
       setState({ status: "ready", data, commit });
@@ -120,7 +182,11 @@ function Store({ children }: { children: ReactNode }) {
       const before = revision;
       busy = true;
       try {
-        await repository.save(next);
+        await repository.save(
+          next,
+          change.kind === "settings" && change.action === "import",
+        );
+        if (cloud) warn("");
         if (revision === before) publish(next);
         if (writer.current === commit) {
           // Clear old drafts and undo history only after replacement succeeds.
@@ -130,7 +196,14 @@ function Store({ children }: { children: ReactNode }) {
           }
         }
       } catch (error) {
-        if (error instanceof StorageConflict) await refresh();
+        if (cloud) {
+          if (error instanceof StorageConflict) {
+            await poll(true);
+            warn(
+              "Data berubah di perangkat lain. Periksa versi terbaru sebelum mencoba lagi.",
+            );
+          } else failed(error);
+        } else if (error instanceof StorageConflict) await refresh();
         throw error;
       } finally {
         busy = false;
@@ -158,6 +231,19 @@ function Store({ children }: { children: ReactNode }) {
       if (event.key === storageKey || event.key === null) void refresh();
     }
     void refresh();
+    if (cloud) {
+      reload.current = poll;
+      const interval = setInterval(check, 30000);
+      document.addEventListener("visibilitychange", check);
+      window.addEventListener("pageshow", check);
+      return () => {
+        writer.current = null;
+        revision++;
+        clearInterval(interval);
+        document.removeEventListener("visibilitychange", check);
+        window.removeEventListener("pageshow", check);
+      };
+    }
     if (!demo) window.addEventListener("storage", sync);
     window.addEventListener("pageshow", refresh);
     return () => {
@@ -167,10 +253,20 @@ function Store({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", sync);
       window.removeEventListener("pageshow", refresh);
     };
-  }, [demo]);
+  }, [demo, cloud]);
   return (
-    <StudyContext.Provider key={dataset} value={state}>
-      {children}
-    </StudyContext.Provider>
+    <AccountContext.Provider
+      value={{
+        enabled: cloud !== undefined,
+        account: cloud?.account,
+        empty: cloud?.version === 0,
+        warning,
+        refresh: () => reload.current(),
+      }}
+    >
+      <StudyContext.Provider key={dataset} value={state}>
+        {children}
+      </StudyContext.Provider>
+    </AccountContext.Provider>
   );
 }

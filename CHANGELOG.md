@@ -1,5 +1,12 @@
 # Release notes
 
+## v2.2.0 · Account sync (preview)
+
+- Sign in with a username and password to sync study sessions, schedules, goals, timer state, categories and preferences across devices.
+- Review and copy device records into an empty account. Sign out to return to the original device data.
+- Reject stale writes and clear outdated drafts and Undo history after a replacement import.
+- Keep the interactive demo entirely in memory.
+
 ## v2.1.0 · Study schedules
 
 - Plan one-time, daily, weekly, monthly and yearly study sessions with optional end dates and in-app reminders.

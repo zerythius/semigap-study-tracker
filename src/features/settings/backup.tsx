@@ -1,3 +1,4 @@
+import { useAccount } from "../../providers/account";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Database, Download, Upload } from "lucide-react";
@@ -18,6 +19,8 @@ function download(data: StudyData) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 export function Backup({ state }: { state: Ready }) {
+  const { account } = useAccount();
+  const place = account ? "di akun @" + account.username : "di browser ini";
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -63,8 +66,7 @@ export function Backup({ state }: { state: Ready }) {
       </h2>
       <p>
         {data.sessions.length} sesi dan {data.schedules.length} jadwal tersimpan
-        di browser ini. Unduh salinan sebelum berpindah perangkat atau mengimpor
-        data.
+        {place}. Unduh salinan sebelum mengimpor data.
       </p>
       <div className="backup-buttons">
         <button onClick={() => download(data)}>
@@ -102,7 +104,7 @@ export function Backup({ state }: { state: Ready }) {
           setError("");
         }}
       >
-        <h2 id="import-title">Ganti data di browser ini?</h2>
+        <h2 id="import-title">Ganti data {place}?</h2>
         {pending && (
           <>
             <p>

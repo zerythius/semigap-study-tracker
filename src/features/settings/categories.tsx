@@ -48,7 +48,7 @@ export function Categories({ state }: { state: Ready }) {
       setError(
         e instanceof SettingsError
           ? e.message
-          : "Kategori gagal disimpan. Periksa penyimpanan browser.",
+          : "Kategori gagal disimpan. Periksa koneksi atau penyimpanan.",
       );
     }
   }

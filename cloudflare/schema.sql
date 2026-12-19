@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  verifier TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 0,
+  generation INTEGER NOT NULL DEFAULT 0,
+  snapshot TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  digest TEXT PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS attempts (
+  bucket TEXT PRIMARY KEY,
+  hits INTEGER NOT NULL,
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reset ON attempts(expires);

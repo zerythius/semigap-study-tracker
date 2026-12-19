@@ -195,3 +195,57 @@
     padding: 16px;
   }
 }
+.account-panel {
+  background: linear-gradient(117deg, #16291f 0%, #121a1b 85%);
+  border-color: #31493c;
+}
+.account-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.account-summary h2 {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.account-summary p {
+  margin: 5px 0 0;
+  color: #c0cfc8;
+}
+.account-summary div {
+  min-width: 0;
+}
+.cloud-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--color-accent);
+  background: #263d2b;
+  border-radius: 14px;
+  width: 46px;
+  height: 46px;
+}
+.cloud-symbol svg {
+  width: 24px;
+  height: 24px;
+}
+.settings .account-panel .backup-buttons .accent {
+  background: var(--color-accent);
+  color: #13200b;
+}
+.account-panel label {
+  margin-top: 16px;
+}
+.account-panel small {
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinning {
+    animation: refresh 900ms linear infinite;
+  }
+  @keyframes refresh {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

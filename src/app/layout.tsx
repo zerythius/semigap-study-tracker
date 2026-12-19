@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <body className={GeistSans.className}>
-        <StudyProvider>
+        <StudyProvider enabled={!!(process.env.SEMIGAP_WORKER_URL && process.env.SEMIGAP_SERVICE_KEY)}>
           <TimerProvider>
             <SessionActions>
               <Shell>{children}</Shell>
