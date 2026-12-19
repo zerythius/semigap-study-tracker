@@ -1,5 +1,7 @@
 # Semigap Study Tracker
 
+[Try the interactive demo](https://semigap-study-tracker.vercel.app/?demo=1) · [Open your own tracker](https://semigap-study-tracker.vercel.app)
+
 An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. No account or database setup required.
 
 ![Desktop dashboard showing 18 of 30 weekly hours, a 14-day streak and category breakdown](docs/images/dashboard.jpg)
@@ -13,7 +15,7 @@ An Indonesian-language study planner for students balancing university coursewor
 - **Correct** a session, search notes, filter by date and category or undo a deletion.
 - **Plan** a weekly target and adjust your time zone, week start and focus intervals.
 
-Both screenshots use sample study records. New profiles start with an empty log.
+Both screenshots use sample study records. New profiles start with an empty log. Choose **Coba demo interaktif** or append `?demo=1` to explore sample sessions. Changes stay in memory until you reload or leave the demo. Imports and exports are unavailable in demo mode.
 
 <br clear="right">
 

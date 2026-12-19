@@ -1,11 +1,14 @@
 "use client";
 
+import { studyPath, useDemo } from "@/providers/study-provider";
 import { TimerIndicator } from "@/features/timer/controller";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
+  FlaskConical,
+  LogOut,
   Info,
   LayoutDashboard,
   Monitor,
@@ -23,6 +26,7 @@ const routes = [
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
+  const demo = useDemo();
   const path = usePathname();
   const [compact, setCompact] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -44,7 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {routes.map(({ path: url, title, icon: Icon }) => (
             <Link
               key={url}
-              href={url}
+              href={studyPath(url, demo)}
               aria-label={title}
               title={title}
               aria-current={url === path ? "page" : undefined}
@@ -56,7 +60,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
         <div className="device">
           <Monitor size={18} />
-          <span>Penyimpanan lokal</span>
+          <span>{demo ? "Data sementara" : "Penyimpanan lokal"}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -81,6 +85,23 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </header>
         <main id="content" tabIndex={-1}>
+          {demo && (
+            <section
+              id="demo-notice"
+              tabIndex={-1}
+              className="demo-notice"
+              aria-label="Mode demo"
+            >
+              <FlaskConical size={20} aria-hidden />
+              <div>
+                <strong>Mode demo</strong>
+                <p>Data contoh direset saat keluar atau memuat ulang.</p>
+              </div>
+              <Link href="/" className="demo-link">
+                <LogOut size={16} aria-hidden /> Keluar demo
+              </Link>
+            </section>
+          )}
           {children}
         </main>
       </div>

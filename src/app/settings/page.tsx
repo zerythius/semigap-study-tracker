@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Target, Timer, Volume2 } from "lucide-react";
-import { useStudy, type Ready } from "@/providers/study-provider";
+import { useDemo, useStudy, type Ready } from "@/providers/study-provider";
 import { duration, localDay, summarize } from "@/features/dashboard/statistics";
 import {
   timerMinutes,
@@ -227,6 +227,7 @@ function Preferences({ state }: { state: Ready }) {
   );
 }
 export default function Settings() {
+  const demo = useDemo();
   const state = useStudy();
   if (state.status !== "ready")
     return (
@@ -246,7 +247,7 @@ export default function Settings() {
         </div>
         <div>
           <Categories state={state} />
-          <Backup state={state} />
+          {!demo && <Backup state={state} />}
         </div>
       </div>
     </>

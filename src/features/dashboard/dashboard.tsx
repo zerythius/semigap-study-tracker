@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { studyPath, useDemo } from "@/providers/study-provider";
 import { AddSession } from "@/features/sessions/actions";
-import { CalendarDays, Target, Flame, BookOpen, Clock3 } from "lucide-react";
+import { Play, CalendarDays, Target, Flame, BookOpen, Clock3 } from "lucide-react";
 import type { StudyData } from "@/domain/study";
 import { duration, localDay, summarize } from "./statistics";
 import dynamic from "next/dynamic";
@@ -39,6 +41,7 @@ function Counter({ value }: { value: number }) {
 }
 
 export function Dashboard({ data }: { data: StudyData }) {
+  const demo = useDemo();
   const [range, setRange] = useState<7 | 30>(7);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -145,6 +148,11 @@ export function Dashboard({ data }: { data: StudyData }) {
               ? "Pilih rentang lain untuk mencari aktivitas sebelumnya."
               : "Grafik aktivitas dan pembagian waktu akan muncul setelah sesi pertama tercatat."}
           </p>
+          {!demo && !data.sessions.length && !data.activeTimer && (
+            <Link className="demo-link demo-start" href={studyPath("/", true)}>
+              <Play size={16} aria-hidden /> Coba demo interaktif
+            </Link>
+          )}
         </section>
       )}
     </>
