@@ -1,12 +1,12 @@
 {
   "name": "semigap-study-tracker",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src tests/*.test.ts",
+    "lint": "eslint src cloudflare tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

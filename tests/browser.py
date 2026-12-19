@@ -24,7 +24,7 @@ def check(browser, origin, width):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.clock.set_fixed_time(datetime(2026, 12, 18, 4, tzinfo=timezone.utc))
-    page.goto(origin + "/", wait_until="networkidle")
+    page.goto(origin + "/", wait_until="domcontentloaded")
 
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
@@ -84,7 +84,7 @@ def check(browser, origin, width):
     expect(page.locator('[role="timer"]')).to_have_text("02:00")
     button("Jeda").click()
     expect(button("Lanjutkan")).to_be_visible()
-    page.reload(wait_until="networkidle")
+    page.reload(wait_until="domcontentloaded")
     button("Selesai").click()
     expect(page.locator(".live-timer")).to_have_count(0)
     navigate("/settings")
@@ -97,7 +97,7 @@ def check(browser, origin, width):
     # A direct demo link must not expose or alter an existing profile.
     personal = page.evaluate("localStorage.getItem('semigap:study-data')")
     assert personal
-    page.goto(origin + "/?demo=1", wait_until="networkidle")
+    page.goto(origin + "/?demo=1", wait_until="domcontentloaded")
     original = page.locator(".total strong").inner_text()
     button("Tambah sesi").click()
     topic.fill("Demo saja")
@@ -121,12 +121,12 @@ def check(browser, origin, width):
     expect(page.locator(".total strong")).to_have_text("27 mnt")
     expect(page.locator(".live-timer")).to_have_count(0)
     assert page.evaluate("localStorage.getItem('semigap:study-data')") == personal
-    page.goto(origin + "/?demo=1", wait_until="networkidle")
+    page.goto(origin + "/?demo=1", wait_until="domcontentloaded")
     button("Tambah sesi").click()
     topic.fill("Demo sementara")
     button("Simpan sesi").click()
     expect(page.locator(".total strong")).not_to_have_text(original)
-    page.reload(wait_until="networkidle")
+    page.reload(wait_until="domcontentloaded")
     expect(page.locator(".total strong")).to_have_text(original)
     expect(page.locator(".live-timer")).to_have_count(0)
     page.get_by_role("link", name="Keluar demo").click()
@@ -146,7 +146,7 @@ def check(browser, origin, width):
     audit(page)
     button("Simpan jadwal").click()
     expect(button("Tutup pengingat Geometri")).to_be_visible()
-    page.reload(wait_until="networkidle")
+    page.reload(wait_until="domcontentloaded")
     expect(button("Edit jadwal Geometri")).to_be_visible()
     audit(page)
     button("Google Calendar untuk Geometri").click()
@@ -176,7 +176,7 @@ def check(browser, origin, width):
     button("Hapus Kalkulus").click()
     expect(button("Urungkan")).to_be_visible()
     other = ctx.new_page()
-    other.goto(origin + "/settings", wait_until="networkidle")
+    other.goto(origin + "/settings", wait_until="domcontentloaded")
     other.locator("input[type=file]").set_input_files(
         {"name": "empty.json", "mimeType": "application/json", "buffer": b"[]"}
     )

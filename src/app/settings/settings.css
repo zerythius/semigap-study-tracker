@@ -195,3 +195,108 @@
     padding: 16px;
   }
 }
+.account-panel {
+  background: linear-gradient(117deg, #16291f 0%, #121a1b 85%);
+  border-color: #31493c;
+}
+.account-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.account-summary h2 {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.account-summary p {
+  margin: 5px 0 0;
+  color: #c0cfc8;
+}
+.account-summary div {
+  min-width: 0;
+}
+.cloud-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--color-accent);
+  background: #263d2b;
+  border-radius: 14px;
+  width: 46px;
+  height: 46px;
+}
+.cloud-symbol svg {
+  width: 24px;
+  height: 24px;
+}
+.settings .account-panel .backup-buttons .accent {
+  background: var(--color-accent);
+  color: #13200b;
+}
+.account-panel label {
+  margin-top: 16px;
+}
+.account-panel small {
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinning {
+    animation: refresh 900ms linear infinite;
+  }
+  @keyframes refresh {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+.settings .account-security {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  border-top: 1px solid #36433e;
+  margin-top: 16px;
+  padding-top: 8px;
+}
+.settings .account-security button {
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  color: #cee7d5;
+  padding: 0 4px;
+  margin: 0;
+}
+.settings .account-security .danger-link {
+  color: #ffbdbd;
+}
+.account-panel dialog strong {
+  overflow-wrap: anywhere;
+}
+.recovery-value {
+  display: block;
+  background: var(--color-background);
+  color: var(--color-accent);
+  user-select: all;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border-radius: 10px;
+  font: 600 1rem/1.65 monospace;
+}
+.email-panel > p {
+  color: #c0cfc8;
+  margin: 10px 0 0;
+}
+.email-panel .account-security {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+.email-panel .account-security button {
+  color: var(--color-accent);
+}
+.email-panel dialog .backup-buttons button {
+  white-space: normal;
+  line-height: 1.35;
+  padding-block: 8px;
+}

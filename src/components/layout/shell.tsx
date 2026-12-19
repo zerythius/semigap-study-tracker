@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccount } from "@/providers/account";
 import { studyPath, useDemo } from "@/providers/study-provider";
 import { Reminders } from "@/features/schedule/reminders";
 import { TimerIndicator } from "@/features/timer/controller";
@@ -13,6 +14,7 @@ import {
   LogOut,
   Info,
   LayoutDashboard,
+  Cloud,
   Monitor,
   PanelLeft,
   Settings2,
@@ -29,6 +31,7 @@ const routes = [
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
+  const { account, warning } = useAccount();
   const demo = useDemo();
   const path = usePathname();
   const [compact, setCompact] = useState(false);
@@ -52,6 +55,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link
               key={url}
               href={studyPath(url, demo)}
+              // Account changes reload settings. Avoid starting speculative
+              // requests there that can outlive the current account.
+              prefetch={path === "/settings" ? false : null}
               aria-label={title}
               title={title}
               aria-current={url === path ? "page" : undefined}
@@ -62,8 +68,14 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="device">
-          <Monitor size={18} />
-          <span>{demo ? "Data sementara" : "Penyimpanan lokal"}</span>
+          {account ? <Cloud size={18} /> : <Monitor size={18} />}
+          <span>
+            {demo
+              ? "Data sementara"
+              : account
+                ? "Data akun"
+                : "Penyimpanan lokal"}
+          </span>
         </div>
       </aside>
       <div className="workspace">
@@ -104,6 +116,11 @@ export function Shell({ children }: { children: ReactNode }) {
                 <LogOut size={16} aria-hidden /> Keluar demo
               </Link>
             </section>
+          )}
+          {warning && (
+            <p role="alert" className="sync-warning">
+              {warning}
+            </p>
           )}
           <Reminders />
           {children}

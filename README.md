@@ -29,7 +29,22 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 - In personal mode, choose **Google Calendar** on a schedule to open a prefilled Google event. The link shares the subject and timing with Google when opened. Check recurrence and set notifications before saving. Alternatively, download the .ics file with recurrence and alarm details and import it into a compatible calendar. Calendar clients can apply their own alert defaults.
 - Export is one-way. Editing or deleting a plan does not change previous calendar copies. No Google sign-in or API key is needed in Semigap. Demo mode disables export and reminders.
 
-Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces local data.
+Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
+
+## Optional account sync · v2.2 preview
+
+Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
+
+- **Lupa kata sandi?** accepts your username, recovery code and a new password. Codes expire after 365 days or upon replacement. Reset signs out every device. Sign in again and generate a new code. Keep this offline code even if you also verify a recovery email.
+- **Verifikasi email** is optional and only appears when delivery is enabled. Enter your current password, then confirm the 12-character code in the same signed-in browser within 15 minutes. A new address replaces the old one only after confirmation. Choose **Lepas email** to remove it.
+- **Pulihkan lewat email** requests a code for your username and verified address. Use the most recent code and choose a new password. Reset revokes all sessions, email codes and the offline recovery code. Sign in again and generate a fresh offline code. Without a working recovery method there is no reset.
+- **Hapus akun** requires the current password and exact username. Export a backup first. Deletion removes the cloud account, its sessions, recovery code and study snapshot from the active database. Local records and exported files remain.
+- New accounts start empty. To copy this browser’s records, select **Salin data lokal**, review the counts, and confirm before editing the account. Finish or cancel any local timer first. The original stays on this device.
+- **Keluar** returns to this browser’s records. Use a private browser profile on shared devices. Local records remain visible to anyone using that browser profile.
+- Changes need a connection. The app checks for updates every 30 seconds while visible, on tab return and when you select **Perbarui**. If another device has saved a newer version, review it and retry your edit. Pending edits are not queued offline.
+- The demo skips the account API. Local mode works without server credentials. Keep test data in the preview environment. Preview accounts do not carry over to production.
+
+See [Cloud setup and tests](cloudflare/README.md) for the D1 schema, Worker and local test fixture.
 
 ## Run locally
 
@@ -47,7 +62,7 @@ Open [localhost:3000](http://localhost:3000). For a production build run `npm ru
 
 ## Architecture
 
-Next.js App Router and TypeScript power five routes. Tailwind CSS styles the shared shell. The dashboard loads Recharts when a period has data.
+Next.js App Router and TypeScript power five pages and a server API. Tailwind CSS styles the shared shell. The dashboard loads Recharts when a period has data.
 
 ```mermaid
 flowchart TD
@@ -56,9 +71,11 @@ flowchart TD
   C --> D["src/storage · StudyRepository"]
   D --> E["Browser localStorage"]
   D --> F["src/domain · Zod validation and types"]
+  D --> G["CloudRepository"] --> H["Next.js API"] --> I["Worker"] --> J["D1"]
+  D --> K["In-memory demo"]
 ```
 
-**Back up before changing devices or domains.** Each browser profile and origin has its own data. Clearing site storage removes the log. Export JSON in Settings before moving from a preview to production, then import it on the new domain. Keep backups private because they include notes.
+**Back up before changing devices or domains.** In local mode each browser profile and origin has its own data. Clearing site storage removes the log. Export JSON in Settings before moving from a preview to production, then import it on the new domain. Keep backups private because they include notes.
 
 ## Python CLI
 

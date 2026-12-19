@@ -87,7 +87,7 @@ export function ScheduleDialog({
     } catch {
       setBusy(false);
       setError(
-        "Jadwal belum tersimpan. Buka kembali formulir dan periksa penyimpanan browser.",
+        "Jadwal belum tersimpan. Buka kembali formulir dan periksa koneksi atau penyimpanan.",
       );
     }
   }

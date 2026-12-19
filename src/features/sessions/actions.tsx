@@ -77,7 +77,7 @@ export function SessionActions({ children }: { children: ReactNode }) {
       const text =
         e instanceof SessionConflict || e instanceof StorageConflict
           ? "Data berubah. Tutup formulir dan periksa sesi terbaru."
-          : "Gagal menyimpan. Periksa izin dan ruang penyimpanan browser.";
+          : "Gagal menyimpan. Periksa koneksi atau ruang penyimpanan.";
       if (change.kind === "edit" || change.kind === "add")
         throw new Error(text);
       setNotice({ text, error: true });
