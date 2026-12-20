@@ -139,6 +139,12 @@ export function Shell({ children }: { children: ReactNode }) {
             belum cukup satu menit, streak kemarin tetap berlaku sampai hari
             berganti.
           </p>
+          <p>
+            Kalender menandai setiap hari yang memiliki sesi. Warna makin
+            terang pada 30 menit, 1 jam, dan 2 jam. Tren bulanan mencakup
+            bulan berjalan sampai hari ini. Pilih kotak atau batang grafik
+            dengan sentuhan atau tombol panah untuk melihat rinciannya.
+          </p>
         </form>
       </dialog>
     </div>

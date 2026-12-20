@@ -2,8 +2,18 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { studyPath, useDemo } from "@/providers/study-provider";
 import { AddSession } from "@/features/sessions/actions";
-import { Play, CalendarDays, Target, Flame, BookOpen, Clock3 } from "lucide-react";
-import type { StudyData } from "@/domain/study";
+import {
+  Play,
+  CalendarDays,
+  Target,
+  Flame,
+  BookOpen,
+  Clock3,
+} from "lucide-react";
+import type { Ready } from "@/providers/study-provider";
+import { Countdown } from "./countdown";
+import { Analytics } from "./analytics";
+import "./dashboard.css";
 import { duration, localDay, summarize } from "./statistics";
 import dynamic from "next/dynamic";
 import { Selector } from "@/components/ui/selector";
@@ -40,7 +50,7 @@ function Counter({ value }: { value: number }) {
   );
 }
 
-export function Dashboard({ data }: { data: StudyData }) {
+export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
   const demo = useDemo();
   const [range, setRange] = useState<7 | 30>(7);
   const [now, setNow] = useState(() => new Date());
@@ -75,30 +85,33 @@ export function Dashboard({ data }: { data: StudyData }) {
         </span>
         <AddSession />
       </div>
-      <section className="hero" aria-label="Target mingguan">
-        <h2>
-          <Target size={20} />
-          Target mingguan
-        </h2>
-        <div className="total">
-          <strong>{duration(week)}</strong> / {duration(target)}
-        </div>
-        <div className="goal">
-          <progress
-            value={Math.min(week, target)}
-            max={target}
-            aria-label="Progres mingguan"
-          />
-          <div>
-            <span>
-              {week >= target
-                ? "Target tercapai"
-                : duration(target - week) + " lagi untuk mencapai target"}
-            </span>
-            <b>{Math.floor((week * 100) / target)}%</b>
+      <div className="overview-banner">
+        <section className="hero" aria-label="Target mingguan">
+          <h2>
+            <Target size={20} />
+            Target mingguan
+          </h2>
+          <div className="total">
+            <strong>{duration(week)}</strong> / {duration(target)}
           </div>
-        </div>
-      </section>
+          <div className="goal">
+            <progress
+              value={Math.min(week, target)}
+              max={target}
+              aria-label="Progres mingguan"
+            />
+            <div>
+              <span>
+                {week >= target
+                  ? "Target tercapai"
+                  : duration(target - week) + " lagi untuk mencapai target"}
+              </span>
+              <b>{Math.floor((week * 100) / target)}%</b>
+            </div>
+          </div>
+        </section>
+        <Countdown data={data} commit={commit} today={today} />
+      </div>
       <div className="metrics">
         <div>
           <Clock3 />
@@ -154,6 +167,9 @@ export function Dashboard({ data }: { data: StudyData }) {
             </Link>
           )}
         </section>
+      )}
+      {stats.daily.size > 0 && (
+        <Analytics data={data} today={today} daily={stats.daily} />
       )}
     </>
   );

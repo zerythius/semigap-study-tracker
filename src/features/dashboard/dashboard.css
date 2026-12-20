@@ -1,0 +1,345 @@
+.overview-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(283px, 1fr);
+  gap: 16px;
+  margin: 24px 0;
+}
+.overview-banner .hero {
+  margin: 0;
+}
+.overview-banner .goal {
+  max-width: min(100%, 340px);
+}
+.panel.exam {
+  background:
+    radial-gradient(ellipse at 105% 110%, #453467, transparent 60%),
+    repeating-radial-gradient(
+      circle at 116% 124%,
+      transparent 0 19px,
+      #b79bfc14 20px,
+      transparent 21px
+    ),
+    linear-gradient(115deg, #211d30, #191822);
+  border-color: #433758;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 26px;
+}
+.exam > h2,
+.exam .back,
+.heat-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exam > h2 {
+  color: #e9dfff;
+  font-size: 16px;
+  margin-right: 32px;
+}
+.exam > h2 svg,
+.exam-edit {
+  color: #cfbaff;
+}
+.exam-edit {
+  position: absolute;
+  top: 28px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: #d0b6ff12;
+  border: 1px solid #cfbaff30;
+  border-radius: 14px;
+}
+.exam-edit:hover {
+  background: #d0b6ff28;
+}
+.exam-count {
+  font-size: 20px;
+  color: #d5caee;
+  line-height: 1.12;
+}
+.exam-count strong,
+.exam-count b {
+  font-weight: 600;
+  color: #faf8ff;
+  letter-spacing: -0.045em;
+  font-size: 48px;
+}
+.exam-count b {
+  font-size: 26px;
+}
+.exam-date {
+  font-size: 14px;
+  color: #d5caee;
+}
+.exam .back {
+  margin-right: auto;
+  font-size: 14px;
+  gap: 3px;
+  min-height: 44px;
+}
+.exam form p {
+  color: var(--color-muted);
+}
+.insight {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.insight h3 {
+  font-size: 18px;
+  font-weight: 570;
+  letter-spacing: -0.025em;
+}
+.insight p,
+.heat-key,
+.heatmap span,
+.bars small {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.insight output {
+  display: block;
+  font-size: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 8px;
+}
+.heatmap {
+  display: grid;
+  grid-template-columns: 32px repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 14px 0 4px;
+}
+.heatmap span {
+  font-size: 12px;
+  align-self: center;
+}
+.heatmap i,
+.heatmap button {
+  min-height: 21px;
+  border-radius: 5px;
+}
+.heatmap i {
+  border: 1px dashed var(--color-border);
+}
+.heatmap button[aria-pressed="true"],
+.heatmap button:hover {
+  box-shadow: 0 0 0 2px var(--color-foreground);
+}
+.heat-key {
+  justify-content: flex-end;
+  font-size: 12px;
+  gap: 5px;
+}
+.heat-key i {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+}
+.analytics [data-level="0"] {
+  background: #292e37;
+}
+.analytics [data-level="1"] {
+  background: #34593f;
+}
+.analytics [data-level="2"] {
+  background: #528852;
+}
+.analytics [data-level="3"] {
+  background: #85c75d;
+}
+.analytics [data-level="4"] {
+  background: var(--color-accent);
+}
+.bars {
+  display: flex;
+  margin-top: 14px;
+  flex: 1;
+  min-height: 185px;
+}
+.bars button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  border-radius: 6px;
+}
+.bars span {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  width: 100%;
+  justify-content: center;
+  background: repeating-linear-gradient(
+    0deg,
+    #ffffff10 0 1px,
+    transparent 1px 25%
+  );
+}
+.bars i {
+  width: min(64%, 48px);
+  border-radius: 6px 6px 2px 2px;
+  background: var(--bar, var(--color-sky));
+  opacity: 0.64;
+  transition: opacity 160ms ease;
+}
+.bars button:is([aria-pressed="true"], :hover) i {
+  opacity: 1;
+}
+.bars button[aria-pressed="true"] small {
+  color: var(--color-foreground);
+  font-weight: 650;
+}
+.bars small {
+  font-size: 13px;
+}
+.insight.hours {
+  grid-column: 1/-1;
+  --bar: var(--color-lilac);
+}
+.by-hour {
+  min-height: 135px;
+}
+.hour-hint {
+  margin-top: 10px;
+}
+@media (max-width: 1080px) {
+  .analytics .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overview-banner {
+    grid-template-columns: 1fr;
+  }
+  .panel.exam {
+    padding: 18px 22px;
+    gap: 4px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    justify-content: start;
+    align-items: center;
+    padding-right: 82px;
+  }
+  .exam-count {
+    grid-area: 1/2/3/3;
+  }
+  .exam-count strong {
+    font-size: 38px;
+  }
+  .exam-edit {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+@media (max-width: 760px) {
+  .overview-banner {
+    margin: 16px 0;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .analytics .charts {
+    gap: 16px;
+  }
+  .insight h3 {
+    font-size: 16px;
+  }
+  .heatmap {
+    gap: 3px;
+    grid-template-columns: 26px repeat(12, minmax(0, 1fr));
+  }
+  .by-hour small {
+    font-size: 11px;
+  }
+
+  .insight output,
+  .insight p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 610px) {
+  .panel.exam {
+    padding: 16px 20px;
+    display: flex;
+    align-items: start;
+    gap: 6px;
+  }
+  .exam > h2 {
+    font-size: 14px;
+  }
+  .exam-edit {
+    top: 12px;
+    transform: none;
+  }
+  .exam-count {
+    font-size: 16px;
+  }
+  .exam-count strong {
+    font-size: 32px;
+  }
+  .exam-date {
+    font-size: 13px;
+  }
+  .heatmap span {
+    font-size: 11px;
+  }
+  .bars small {
+    font-size: 11px;
+  }
+}
+
+.insight p {
+  margin: 0;
+}
+.insight .hour-hint {
+  margin-top: 12px;
+}
+.insight {
+  container-type: inline-size;
+}
+.heatmap {
+  overflow-x: auto;
+  padding: 4px;
+  margin-inline: -4px;
+  scrollbar-width: thin;
+}
+.heatmap span {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-surface);
+}
+.heatmap button {
+  scroll-margin-inline: 34px 4px;
+}
+.heatmap button:focus-visible {
+  outline-offset: 1px;
+}
+@container (max-width: 575px) {
+  .by-hour {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: 100px;
+    row-gap: 14px;
+  }
+}
+@container (max-width: 310px) {
+  .heatmap {
+    grid-template-columns: 26px repeat(12, 21px);
+    gap: 3px;
+  }
+}
+@container (max-width: 287px) {
+  .by-hour {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}

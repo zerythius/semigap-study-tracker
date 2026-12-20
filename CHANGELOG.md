@@ -1,5 +1,11 @@
 # Release notes
 
+## v2.3.0 · Study analytics and UTBK countdown (unreleased)
+
+- Count down to the first day of UTBK-SNBT 2027 or select a personal exam date. Keep the preference in backups and optional account sync.
+- Explore 12 weeks of study activity, six calendar months of progress and 30 days of study time grouped by start hour.
+- Try the charts with six months of in-memory demo history. Navigate by touch, mouse or keyboard.
+
 ## v2.2.1 · Production monitoring and reliability
 
 - Check cloud readiness after deployment with a read-only health endpoint and a scheduled GitHub Actions workflow.
