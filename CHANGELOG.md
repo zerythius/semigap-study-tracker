@@ -1,6 +1,12 @@
 # Release notes
 
-## v2.2.0 · Account sync (preview)
+## v2.2.1 · Production monitoring and reliability
+
+- Check cloud readiness after deployment with a read-only health endpoint and a scheduled GitHub Actions workflow.
+- Log server failures using fixed event names. Treat malformed Worker responses as service failures while keeping invalid client JSON at HTTP 400.
+- Document incident triage, rollback and recovery in the [operations guide](docs/operations.md).
+
+## v2.2.0 · Account sync
 
 - Sign in with a username and password to sync study sessions, schedules, goals, timer state, categories and preferences across devices.
 - Review and copy device records into an empty account. Sign out to return to the original device data.

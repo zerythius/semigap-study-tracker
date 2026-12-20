@@ -31,7 +31,7 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 
 Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
 
-## Optional account sync · v2.2 preview
+## Optional account sync · v2.2
 
 Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
 
@@ -45,6 +45,10 @@ Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose
 - The demo skips the account API. Local mode works without server credentials. Keep test data in the preview environment. Preview accounts do not carry over to production.
 
 See [Cloud setup and tests](cloudflare/README.md) for the D1 schema, Worker and local test fixture.
+
+## Service health and recovery
+
+The public `GET /api/health` endpoint reports `ok`, `local` or `unavailable`. The scheduled production check expects `ok`. See the [operations guide](docs/operations.md) for retries, log events, incident triage and rollback. Production uses offline recovery codes. Email delivery remains disabled.
 
 ## Run locally
 

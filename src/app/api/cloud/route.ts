@@ -1,9 +1,10 @@
+import { report } from "../../../server/monitoring";
 import { cloudEnabled } from "../../../server/cloud-config";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { deliver, emailChallenge, mailer } from "../../../server/mail";
-import { cloudRequest, version, emailAddress } from "../../../domain/cloud";
+import { cloudRequest, version, emailAddress, type CloudRequest } from "../../../domain/cloud";
 import { studySchema } from "../../../domain/study";
 import { newStudyData } from "../../../domain/defaults";
 import { createVerifier, matches } from "../../../server/password";
@@ -105,12 +106,20 @@ export async function POST(req: NextRequest) {
     return reply(403);
   if (!cloudEnabled()) return reply(503, { disabled: true });
   if (Number(req.headers.get("content-length")) > limit) return reply(413);
+  let action: CloudRequest["action"] | "unknown" = "unknown";
   try {
     const raw = await readBounded(req);
     if (raw === null) return reply(413);
-    const parsed = cloudRequest.safeParse(JSON.parse(raw));
+    let input: unknown;
+    try {
+      input = JSON.parse(raw);
+    } catch {
+      return reply(400);
+    }
+    const parsed = cloudRequest.safeParse(input);
     if (!parsed.success) return reply(400);
     const cmd = parsed.data;
+    action = cmd.action;
     const token = req.cookies.get(cookie)?.value;
     const digest = sha(token ?? "");
     const options = {
@@ -152,7 +161,7 @@ export async function POST(req: NextRequest) {
           );
           if (result) await deliver(config, result.verified, code, "reset");
         } catch {
-          console.warn("Account recovery delivery unavailable");
+          report({ event: "mail_delivery_failed" });
         }
       });
       return reply(202);
@@ -359,6 +368,11 @@ export async function POST(req: NextRequest) {
     response.cookies.set(cookie, fresh, { ...options, maxAge: ttl });
     return response;
   } catch (error) {
-    return reply(error instanceof SyntaxError ? 400 : 503);
+    report({
+      event: "cloud_failure",
+      action,
+      timeout: error instanceof Error && error.name === "TimeoutError",
+    });
+    return reply(503);
   }
 }

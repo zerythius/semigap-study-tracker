@@ -529,9 +529,11 @@ test("provider failures keep the previous verified address and public recovery r
   expect(
     (await (await send({ action: "emailInfo", id }, cookie)).json()).verified,
   ).toBe(email);
-  const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
   await recoverMail();
-  expect(log).toHaveBeenCalledWith("Account recovery delivery unavailable");
+  expect(log).toHaveBeenCalledWith(
+    JSON.stringify({ service: "semigap", event: "mail_delivery_failed" }),
+  );
   expect(JSON.stringify(log.mock.calls)).not.toContain(email);
 });
 test("email reset retires the offline code and pending verification in the same transaction", async () => {
@@ -548,4 +550,41 @@ test("email reset retires the offline code and pending verification in the same 
       .prepare("SELECT verify_hash,reset_hash FROM account_email WHERE owner=?")
       .get(id),
   ).toEqual({ verify_hash: null, reset_hash: null });
+});
+
+test("distinguishes malformed request JSON from bad Worker JSON without logging private data", async () => {
+  const output = vi.spyOn(console, "error").mockImplementation(() => {});
+  const bad = new NextRequest(origin + "/api/cloud", {
+    method: "POST",
+    headers: {
+      origin,
+      host: "tracker.example",
+      "content-type": "application/json",
+      "x-semigap": "1",
+    },
+    body: "{",
+  });
+  expect((await POST(bad)).status).toBe(400);
+  expect(output).not.toHaveBeenCalled();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(new Response("private"))
+      .mockRejectedValueOnce(new DOMException("private", "TimeoutError")),
+  );
+  for (const timeout of [false, true]) {
+    const result = await send(signup);
+    expect(result.status).toBe(503);
+    expect(await result.json()).toEqual({});
+    expect(output).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        service: "semigap",
+        event: "cloud_failure",
+        action: "register",
+        timeout,
+      }),
+    );
+  }
+  expect(output).toHaveBeenCalledTimes(2);
 });
