@@ -83,6 +83,9 @@ def check_email(desktop, mobile, password):
 
 def check(browser):
     desktop = browser.new_page(viewport={"width": 1440, "height": 1000})
+    health = desktop.request.get(origin + "/api/health")
+    assert health.status == 200 and health.json() == {"status": "ok"}
+    assert health.headers["cache-control"] == "no-store"
     mobile = browser.new_page(viewport={"width": 390, "height": 844})
     errors = []
     for page in (desktop, mobile):

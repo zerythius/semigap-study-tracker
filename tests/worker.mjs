@@ -2,7 +2,8 @@ import { createServer } from "node:http";
 import worker from "../cloudflare/worker.ts";
 import { fixture } from "./d1.ts";
 
-const { DB } = fixture();
+const { DB, db } = fixture();
+db.exec("INSERT INTO deployment VALUES (1, 'preview')");
 const env = { DB, SERVICE_SECRET: process.env.SEMIGAP_SERVICE_KEY };
 // An in-memory inbox strictly for the loopback test fixture. It never forwards mail.
 const inbox = new Map();
