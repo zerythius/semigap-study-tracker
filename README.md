@@ -45,6 +45,10 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 
 Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
 
+## Infrastructure preview
+
+See the [managed platform guide](docs/platform-preview.md) for Clerk, Neon, private R2 files, Resend receipts and the separate Cloudflare Pages build. Production deployment remains on Vercel.
+
 ## Optional account sync · v2.2
 
 Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.

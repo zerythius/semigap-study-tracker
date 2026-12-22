@@ -1,3 +1,4 @@
+import { readBytes } from "../../../server/body";
 import { report } from "../../../server/monitoring";
 import { cloudEnabled } from "../../../server/cloud-config";
 import { after, NextRequest, NextResponse } from "next/server";
@@ -72,28 +73,6 @@ async function allowed(req: NextRequest, name: string, destination?: string) {
   );
 }
 
-// Enforce the byte budget even when the client streams a body without Content-Length.
-async function readBounded(req: NextRequest) {
-  const reader = req.body?.getReader();
-  if (!reader) return "";
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) return Buffer.concat(chunks, size).toString("utf8");
-      size += value.byteLength;
-      if (size > limit) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   const secure = req.nextUrl.protocol === "https:" || !!process.env.VERCEL;
@@ -108,11 +87,11 @@ export async function POST(req: NextRequest) {
   if (Number(req.headers.get("content-length")) > limit) return reply(413);
   let action: CloudRequest["action"] | "unknown" = "unknown";
   try {
-    const raw = await readBounded(req);
+    const raw = await readBytes(req,limit);
     if (raw === null) return reply(413);
     let input: unknown;
     try {
-      input = JSON.parse(raw);
+      input = JSON.parse(raw.toString("utf8"));
     } catch {
       return reply(400);
     }
@@ -120,6 +99,11 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) return reply(400);
     const cmd = parsed.data;
     action = cmd.action;
+    if (process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM === "managed") {
+      const {managedRequest}=await import("../../../server/managed");
+      const result=await managedRequest(req,cmd);
+      return reply(result.status,result.body);
+    }
     const token = req.cookies.get(cookie)?.value;
     const digest = sha(token ?? "");
     const options = {

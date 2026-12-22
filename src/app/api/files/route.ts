@@ -1,0 +1,118 @@
+import { z } from "zod";
+import { authenticate } from "../../../server/managed";
+import { database } from "../../../server/neon";
+import { readBytes } from "../../../server/body";
+import {
+  maxMaterial,
+  materialName,
+  objectRequest,
+} from "../../../server/files";
+import { sendBackupReceipt } from "../../../server/mail";
+import { studySchema } from "../../../domain/study";
+import { report } from "../../../server/monitoring";
+
+const headers = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+const reply = (status: number, data: unknown = {}) =>
+  Response.json(data, { status, headers });
+
+export async function POST(req: Request) {
+  if (
+    process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM !== "managed" ||
+    process.env.VERCEL_ENV === "production"
+  )
+    return reply(404);
+  if (req.headers.get("x-semigap") !== "1") return reply(403);
+  try {
+    const session = await authenticate(req);
+    if (!session) return reply(401);
+    const sql = database();
+    const [record] =
+      await sql`SELECT id,snapshot FROM study_profiles WHERE clerk_id=${session.owner}`;
+    if (!record || record.id !== req.headers.get("x-profile"))
+      return reply(403);
+    const id = z.uuid().parse(record.id);
+    const params = new URL(req.url).searchParams;
+    const action = params.get("action");
+    if (action === "list") {
+      const files =
+        await sql`SELECT id,name FROM study_files WHERE profile_id=${id} ORDER BY created_at DESC`;
+      return reply(200, { files });
+    }
+    if (action === "backup") {
+      const data = studySchema.parse(record.snapshot);
+      await objectRequest(
+        "PUT",
+        id,
+        undefined,
+        Buffer.from(JSON.stringify(data)),
+      );
+      let sent = false;
+      if (params.get("notify") === "1") {
+        try {
+          const user = await session.client.users.getUser(session.owner);
+          const address = user.primaryEmailAddress;
+          if (address?.verification?.status === "verified") {
+            const [allowed] =
+              await sql`UPDATE study_profiles SET receipt_at=now() WHERE id=${id} AND (receipt_at IS NULL OR receipt_at<now()-interval '1 hour') RETURNING id`;
+            if (allowed) sent = await sendBackupReceipt(address.emailAddress);
+          }
+        } catch {
+          report({ event: "mail_delivery_failed" });
+        }
+      }
+      return reply(200, { sent });
+    }
+    if (action === "upload") {
+      const bytes = await readBytes(req, maxMaterial);
+      if (!bytes) return reply(413);
+      const name = materialName(
+        decodeURIComponent(req.headers.get("x-file-name") ?? ""),
+        bytes,
+      );
+      if (!name) return reply(400);
+      const file = crypto.randomUUID();
+      const [reserved] =
+        await sql`INSERT INTO study_files(profile_id,id,slot,name)
+ SELECT ${id},${file},s,${name} FROM generate_series(1,20) AS s
+ WHERE NOT EXISTS(SELECT 1 FROM study_files WHERE profile_id=${id} AND slot=s)
+ ORDER BY s LIMIT 1 ON CONFLICT DO NOTHING RETURNING id`;
+      if (!reserved) return reply(409);
+      try {
+        await objectRequest("PUT", id, file, bytes);
+      } catch (error) {
+        await database()`DELETE FROM study_files WHERE profile_id=${id} AND id=${file}`;
+        throw error;
+      }
+      return reply(201, { id: file, name });
+    }
+    if (action !== "download" && action !== "remove") return reply(400);
+    const file = params.get("id") ?? undefined;
+    if (file !== undefined && !z.uuid().safeParse(file).success)
+      return reply(400);
+    if (file !== undefined) {
+      const [owned] =
+        await sql`SELECT id FROM study_files WHERE profile_id=${id} AND id=${file}`;
+      if (!owned) return reply(404);
+    }
+    if (action === "remove") {
+      if (!file) return reply(400);
+      await objectRequest("DELETE", id, file);
+      await database()`DELETE FROM study_files WHERE profile_id=${id} AND id=${file}`;
+      return reply(200);
+    }
+    const r = await objectRequest("GET", id, file);
+    if (!r.ok) return reply(404);
+    return new Response(r.body, {
+      headers: {
+        ...headers,
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": "attachment",
+      },
+    });
+  } catch {
+    return reply(503);
+  }
+}

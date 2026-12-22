@@ -70,3 +70,24 @@ export async function deliver(
   });
   if (!response.ok) throw Error("Delivery unsuccessful");
 }
+
+export async function sendBackupReceipt(address: string) {
+  const config = mailer();
+  if (!config?.key) return false;
+  const response = await fetch(config.url, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(7000),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + config.key,
+    },
+    body: JSON.stringify({
+      from: "Semigap <" + config.from + ">",
+      to: [emailAddress.parse(address)],
+      subject: "Cadangan Semigap tersimpan",
+      text: "Cadangan JSON akunmu telah disimpan. Buka Pengaturan di Semigap untuk mengunduhnya. Lampiran materi disimpan terpisah.",
+    }),
+  });
+  return response.ok;
+}

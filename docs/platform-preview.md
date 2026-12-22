@@ -1,0 +1,26 @@
+# Managed platform preview
+
+The live deployment stays on Vercel. Its existing account service is unchanged. This preview starts with fresh Clerk identities and an empty Neon database. No D1 passwords, accounts or snapshots are copied. Local storage remains device-specific. Demo mode still runs entirely in memory.
+
+## Build targets
+
+- **Vercel** runs the entire Next.js application with the cloud API. The existing deployment remains the default. The managed preview refuses a Production environment or legacy Worker bindings.
+- **Cloudflare Pages** can publish the output of `npm run build:pages` from `out/`. Set `PAGES_SITE_URL` to the intended origin before building. The isolated build excludes API routes and secrets. It supports local tracking and demo mode only. Connecting this build to a separate authenticated API and moving the public domain require a later cutover. Browser storage does not follow a domain change.
+
+## Configure a separate Vercel preview
+
+Scope all new values to Preview and the branch `feat/managed-platform`. Use Sensitive variables for secrets. Leave the existing Production values alone. Do not set SEMIGAP_WORKER_URL or SEMIGAP_SERVICE_KEY on this branch.
+
+1. Create a dedicated Neon database. Run [001-study.sql](../db/001-study.sql) as the migration owner. Grant the runtime role schema usage and SELECT, INSERT, UPDATE on study_profiles and SELECT, INSERT, DELETE on study_files. Use its TLS connection string as DATABASE_URL.
+2. Use a Clerk development application with verified email sign-in. Set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY. Set SITE_URL to the exact stable branch URL with HTTPS and no trailing slash. Allow this origin in Clerk. Only Clerk handles login messages and recovery. The server validates the Clerk session and derives ownership from its user ID.
+3. Use a private R2 bucket without public access. Give a dedicated S3 credential object read/write access to just that bucket. Set R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
+4. For optional backup receipts, verify a domain in Resend. Set RESEND_API_KEY and SEMIGAP_MAIL_FROM to a sending-only key and bare sender address. Leave both unset for no delivery. A requested receipt goes only to the verified primary Clerk address, at most once per hour per profile. No study records or links are emailed.
+5. Set NEXT_PUBLIC_SEMIGAP_PLATFORM to managed, then rebuild. Only this selector and the publishable key belong in public configuration. Remove the selector and redeploy to disable the preview.
+
+## Verification and limits
+
+Check /api/health for database readiness. It does not probe Clerk, R2 or Resend. Sign in with two test users and verify independent records, conflicting saves, logout and cross-device reads. Test upload, download and removal across accounts. Confirm a backup receipt with a controlled address. Repeat in demo mode and confirm it never writes to cloud services.
+
+Each account has one replaceable JSON backup of its latest synced data. Download it and use the existing import preview to restore. The separate materials library accepts up to 20 PDF, PNG or JPEG files per profile, 3 MB each. File signatures and extensions are checked, but files are not malware scanned. Downloads are attachments. Metadata is stored in Neon and object paths use server-generated IDs.
+
+Before production, test live provider credentials and implement cleanup for Clerk account deletion, failed uploads and orphaned R2 objects. Do not enable public registration on this preview. No existing service or database should be removed during these checks.

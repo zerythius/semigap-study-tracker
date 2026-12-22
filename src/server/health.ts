@@ -13,6 +13,12 @@ async function probe(): Promise<Health> {
       return "local";
   } else {
     try {
+      if (process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM === "managed") {
+        const { database } = await import("./neon");
+        await database()`SELECT id, version, generation, snapshot, clerk_id FROM study_profiles LIMIT 0`;
+        await database()`SELECT profile_id,id,slot,name FROM study_files LIMIT 0`;
+        return "ok";
+      }
       if (await checkDeployment(process.env, fetch, true)) return "ok";
     } catch {
       // A transport error may contain the private service URL.
