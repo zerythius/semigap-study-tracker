@@ -15,10 +15,38 @@ import {
   maxMaterial,
 } from "../../domain/material";
 
+import { ReceiptPreview, type NoticePreview } from "./receipt-preview";
+import {
+  outcomeText,
+  receiptModes,
+  type ReceiptMode,
+} from "../../domain/backup-notices";
+
+const resultSchema = z.discriminatedUnion("outcome", [
+  z.object({
+    outcome: z.literal("simulated"),
+    preview: z.object({
+      subject: z.string(),
+      html: z.string(),
+      text: z.string(),
+      to: z.tuple([z.literal("pelajar@example.test")]),
+    }),
+  }),
+  z.object({
+    outcome: z.enum([
+      "skipped",
+      "unavailable",
+      "accepted",
+      "failed",
+      "unverified",
+      "limited",
+    ]),
+  }),
+]);
 const metadata = z.object({
   manual: z.iso.datetime().nullable(),
   automatic: z.iso.datetime().nullable(),
-  receipts: z.boolean(),
+  receiptMode: z.enum(receiptModes),
 });
 type BackupKind = "manual" | "automatic";
 const backupAction = (kind: BackupKind) =>
@@ -68,7 +96,11 @@ export function Materials({
   const [reload, setReload] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
   const [files, setFiles] = useState<Material[]>([]);
-  const [notify, setNotify] = useState(false);
+  const [notify, setNotify] = useState<ReceiptMode>("off");
+  const [simulation, setSimulation] = useState<{
+    count: number;
+    email?: NoticePreview;
+  }>({ count: 0 });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -117,18 +149,23 @@ export function Materials({
     }
   }
   async function save() {
-    const res = await request(profile, "backup&notify=" + Number(notify));
-    const { sent } = await res.json();
+    const selected =
+      notify === copies?.receiptMode && !unavailable && notify !== "off";
+    const res = await request(
+      profile,
+      selected ? "backup&notify=" + notify : "backup",
+    );
+    const result = resultSchema.safeParse(await res.json());
     setLoading(true);
     setReload((n) => n + 1);
-    return (
-      "Cadangan tersimpan." +
-      (notify
-        ? sent
-          ? " Email konfirmasi dikirim."
-          : " Email tidak dikirim. Periksa verifikasi email atau coba lagi dalam satu jam."
-        : "")
-    );
+    if (result.success && result.data.outcome === "simulated") {
+      const email = result.data.preview;
+      setSimulation((s) => ({ count: s.count + 1, email }));
+    }
+    const info = result.success
+      ? outcomeText[result.data.outcome]
+      : outcomeText.unavailable;
+    return ["Cadangan tersimpan.", info].filter(Boolean).join(" ");
   }
   async function download(file?: Material, kind: BackupKind = "manual") {
     const r = await request(
@@ -224,14 +261,19 @@ export function Materials({
           );
         })}
       {timerActive && <p>Selesaikan timer sebelum memulihkan data.</p>}
-      {copies?.receipts && (
+      {copies && !unavailable && copies.receiptMode !== "off" && (
         <label className="check">
           <input
             type="checkbox"
-            checked={notify}
-            onChange={(e) => setNotify(e.target.checked)}
+            disabled={busy}
+            checked={notify === copies.receiptMode}
+            onChange={(e) =>
+              setNotify(e.target.checked ? copies.receiptMode : "off")
+            }
           />
-          Kirim konfirmasi ke email terverifikasi
+          {copies.receiptMode === "simulate"
+            ? "Simulasikan konfirmasi saat menyimpan"
+            : "Kirim konfirmasi ke email terverifikasi"}
         </label>
       )}
       <div className="backup-buttons">
@@ -241,6 +283,9 @@ export function Materials({
       </div>
       <p role="status">{busy ? "Memproses…" : message}</p>
       {error && <p role="alert">{error}</p>}
+      {copies?.receiptMode === "simulate" && (
+        <ReceiptPreview key={simulation.count} saved={simulation.email} />
+      )}
       <div className="settings-title mt-6">
         <h2>
           <Files aria-hidden />

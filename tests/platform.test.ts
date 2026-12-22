@@ -13,6 +13,8 @@ const db = new PGlite();
 const state = {
   owner: "student-a",
   mail: 0,
+  lookups: 0,
+  verified: true,
   failure: "",
   pause: undefined as undefined | (() => Promise<void>),
   objects: new Map<string, Uint8Array>(),
@@ -40,12 +42,17 @@ vi.mock("../src/server/managed", () => ({
           owner: state.owner,
           client: {
             users: {
-              getUser: async () => ({
-                primaryEmailAddress: {
-                  verification: { status: "verified" },
-                  emailAddress: "owner@example.test",
-                },
-              }),
+              getUser: async () => {
+                state.lookups++;
+                return {
+                  primaryEmailAddress: {
+                    verification: {
+                      status: state.verified ? "verified" : "unverified",
+                    },
+                    emailAddress: "owner@example.test",
+                  },
+                };
+              },
             },
           },
         }
@@ -83,6 +90,7 @@ beforeAll(async () => {
   vi.stubEnv("R2_BUCKET", "preview-bucket");
   vi.stubEnv("R2_ACCESS_KEY_ID", "test");
   vi.stubEnv("R2_SECRET_ACCESS_KEY", "test");
+  vi.stubEnv("SEMIGAP_RECEIPTS", "resend");
   vi.stubEnv("RESEND_API_KEY", "fixture");
   vi.stubEnv("SEMIGAP_MAIL_FROM", "semigap@example.test");
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -90,7 +98,10 @@ beforeAll(async () => {
     const message = JSON.parse(String(init.body));
     expect(message.to).toEqual(["owner@example.test"]);
     expect(message.text).not.toContain("sessions");
+    expect(message.html).toContain("Zeryth Labs");
+    expect(init.redirect).toBe("error");
     state.mail++;
+    if (state.failure === "mail") return new Response(null, { status: 503 });
     return new Response("{}");
   });
 }, 30000);
@@ -174,7 +185,10 @@ it("isolates materials and backs up only the authenticated snapshot with opt-in,
   state.owner = "student-a";
   expect((await send(a.account.id, "backup")).status).toBe(200);
   expect(state.mail).toBe(0);
-  for (let i = 0; i < 2; i++) await send(a.account.id, "backup&notify=1");
+  for (const outcome of ["accepted", "limited"])
+    expect(
+      await (await send(a.account.id, "backup&notify=resend")).json(),
+    ).toEqual({ outcome });
   expect(state.mail).toBe(1);
   expect(state.objects.size).toBe(2);
   expect(
@@ -186,7 +200,7 @@ it("isolates materials and backs up only the authenticated snapshot with opt-in,
   expect(await (await send(a.account.id, "backups")).json()).toEqual({
     manual: expect.any(String),
     automatic: null,
-    receipts: true,
+    receiptMode: "resend",
   });
   expect((await send(a.account.id, "download&source=automatic")).status).toBe(
     404,
@@ -343,5 +357,94 @@ it("keeps automatic snapshots isolated when the signed-in account changes", asyn
     expect(importBackup(await res.text())).toEqual(data);
   } finally {
     state.owner = "student-a";
+  }
+});
+
+it("simulates the receipt locally by default even with provider credentials", async () => {
+  const id = (await profile((state.owner = "simulate"))).account.id;
+  const { mail, lookups } = state;
+  vi.stubEnv("SEMIGAP_RECEIPTS", undefined);
+  try {
+    expect(await (await send(id, "backups")).json()).toMatchObject({
+      receiptMode: "simulate",
+    });
+    expect(await (await send(id, "backup&notify=resend")).json()).toEqual({
+      outcome: "unavailable",
+    });
+    const result = await (await send(id, "backup&notify=simulate")).json();
+    expect(result).toMatchObject({
+      outcome: "simulated",
+      preview: {
+        to: ["pelajar@example.test"],
+        from: "Semigap <notifikasi@example.test>",
+      },
+    });
+    expect(result.preview.html).toContain("Cadanganmu siap");
+    expect(result.preview.text).toContain("Zeryth Labs");
+    for (const value of [
+      id,
+      "owner@example.test",
+      "fixture",
+      "sessions",
+      "clerk_id",
+    ])
+      expect(JSON.stringify(result)).not.toContain(value);
+    expect(state.mail).toBe(mail);
+    expect(state.lookups).toBe(lookups);
+    expect(
+      (
+        await db.query("SELECT receipt_at FROM study_profiles WHERE id=$1", [
+          id,
+        ])
+      ).rows,
+    ).toEqual([{ receipt_at: null }]);
+  } finally {
+    vi.stubEnv("SEMIGAP_RECEIPTS", "resend");
+    state.owner = "student-a";
+  }
+});
+it("rejects stale simulation consent and preserves R2 on delivery failure", async () => {
+  const id = (await profile((state.owner = "provider"))).account.id;
+  const { mail } = state;
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const request = async (mode: string) =>
+      (await send(id, "backup&notify=" + mode)).json();
+    expect(await request("simulate")).toEqual({ outcome: "unavailable" });
+    state.verified = false;
+    expect(await request("resend")).toEqual({ outcome: "unverified" });
+    expect(state.mail).toBe(mail);
+    state.verified = true;
+    state.failure = "mail";
+    expect(await request("resend")).toEqual({ outcome: "failed" });
+    expect(state.mail).toBe(mail + 1);
+    expect((await send(id, "download")).status).toBe(200);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("@");
+  } finally {
+    state.failure = "";
+    state.owner = "student-a";
+    state.verified = true;
+    log.mockRestore();
+  }
+});
+it("never builds a success receipt after a failed backup", async () => {
+  const id = (await profile((state.owner = "failed-backup"))).account.id;
+  const { mail, lookups } = state;
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    state.failure = "PUT";
+    for (const mode of ["resend", "simulate"]) {
+      vi.stubEnv("SEMIGAP_RECEIPTS", mode);
+      const response = await send(id, "backup&notify=" + mode);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({});
+    }
+    expect(state.mail).toBe(mail);
+    expect(state.lookups).toBe(lookups);
+  } finally {
+    vi.stubEnv("SEMIGAP_RECEIPTS", "resend");
+    state.failure = "";
+    state.owner = "student-a";
+    log.mockRestore();
   }
 });

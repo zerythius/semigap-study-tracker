@@ -1,6 +1,8 @@
 # Semigap Study Tracker
 
-[Try the interactive demo](https://semigap-study-tracker.vercel.app/?demo=1) · [Open your own tracker](https://semigap-study-tracker.vercel.app)
+[Try the interactive demo](https://semigap.vercel.app/?demo=1) · [Open your own tracker](https://semigap.vercel.app)
+
+[Original address](https://semigap-study-tracker.vercel.app) · Browser data stays on the address where it was saved. Export JSON before switching addresses.
 
 An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. No account or database setup required.
 

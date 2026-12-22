@@ -5,7 +5,11 @@ import { readBytes } from "../../../server/body";
 import { automatic, materialName, objectRequest } from "../../../server/files";
 import { maxMaterial, materialSlots } from "../../../domain/material";
 import { backupInfo } from "../../../server/backups";
-import { mailer, sendBackupReceipt } from "../../../server/mail";
+import {
+  notifyBackup,
+  receiptMode,
+  receiptPayload,
+} from "../../../server/receipts";
 import { studySchema } from "../../../domain/study";
 import { report } from "../../../server/monitoring";
 
@@ -45,7 +49,7 @@ export async function POST(req: Request) {
       return reply(200, {
         manual: manual?.savedAt ?? null,
         automatic: auto?.savedAt ?? null,
-        receipts: !!mailer(),
+        receiptMode: receiptMode(),
       });
     }
     if (action === "list") {
@@ -61,21 +65,14 @@ export async function POST(req: Request) {
         undefined,
         Buffer.from(JSON.stringify(data)),
       );
-      let sent = false;
-      if (params.get("notify") === "1" && mailer()) {
-        try {
-          const user = await session.client.users.getUser(session.owner);
-          const address = user.primaryEmailAddress;
-          if (address?.verification?.status === "verified") {
-            const [allowed] =
-              await sql`UPDATE study_profiles SET receipt_at=now() WHERE id=${id} AND (receipt_at IS NULL OR receipt_at<now()-interval '1 hour') RETURNING id`;
-            if (allowed) sent = await sendBackupReceipt(address.emailAddress);
-          }
-        } catch {
-          report({ event: "mail_delivery_failed" });
-        }
-      }
-      return reply(200, { sent });
+      const outcome = await notifyBackup(session, id, params.get("notify"));
+      return reply(200, {
+        outcome,
+        preview:
+          outcome === "simulated"
+            ? receiptPayload("notifikasi@example.test", "pelajar@example.test")
+            : undefined,
+      });
     }
     if (action === "upload") {
       if (Number(req.headers.get("content-length")) > maxMaterial)
