@@ -30,6 +30,16 @@ const routes = [
   { path: "/settings", title: "Pengaturan", icon: Settings2 },
 ];
 
+function Logo() {
+  return (
+    <span className="logo" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { account, warning } = useAccount();
   const demo = useDemo();
@@ -43,11 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <aside>
         <div className="brand">
-          <span className="logo" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
+          <Logo />
           <span>Semigap</span>
         </div>
         <nav aria-label="Utama">
@@ -88,7 +94,10 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             <PanelLeft size={19} />
           </button>
-          <span className="mobile-brand">Semigap</span>
+          <span className="mobile-brand">
+            <Logo />
+            Semigap
+          </span>
           <span className="crumb">Study Tracker</span>
           <TimerIndicator />
           <button
@@ -108,9 +117,9 @@ export function Shell({ children }: { children: ReactNode }) {
               aria-label="Mode demo"
             >
               <FlaskConical size={20} aria-hidden />
-              <div>
+              <div className="demo-copy">
                 <strong>Mode demo</strong>
-                <p>Data contoh direset saat keluar atau memuat ulang.</p>
+                <p>Data direset saat keluar atau memuat ulang.</p>
               </div>
               <Link href="/" className="demo-link">
                 <LogOut size={16} aria-hidden /> Keluar demo
@@ -140,10 +149,10 @@ export function Shell({ children }: { children: ReactNode }) {
             berganti.
           </p>
           <p>
-            Kalender menandai setiap hari yang memiliki sesi. Warna makin
-            terang pada 30 menit, 1 jam, dan 2 jam. Tren bulanan mencakup
-            bulan berjalan sampai hari ini. Pilih kotak atau batang grafik
-            dengan sentuhan atau tombol panah untuk melihat rinciannya.
+            Kalender menandai setiap hari yang memiliki sesi. Warna makin terang
+            pada 30 menit, 1 jam, dan 2 jam. Tren bulanan mencakup bulan
+            berjalan sampai hari ini. Pilih kotak atau batang grafik dengan
+            sentuhan atau tombol panah untuk melihat rinciannya.
           </p>
         </form>
       </dialog>

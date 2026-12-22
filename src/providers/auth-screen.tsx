@@ -63,11 +63,7 @@ export function AuthScreen({ unavailable = false }: { unavailable?: boolean }) {
             perangkat.
           </p>
         </div>
-        <div aria-hidden="true" className="auth-graph">
-          {[24, 40, 32, 61, 47, 73, 95].map((height, i) => (
-            <span key={i} style={{ height: height + "%" }} />
-          ))}
-        </div>
+        <div aria-hidden="true" className="auth-landscape" />
         <Link href="/?demo=1">
           Coba demo tanpa akun <ArrowUpRight size={17} aria-hidden />
         </Link>

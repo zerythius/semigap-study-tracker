@@ -39,27 +39,22 @@ main.auth-screen {
   line-height: 1.65;
   color: #c1c8c3;
 }
-.auth-graph {
-  display: flex;
-  align-items: end;
-  gap: 5%;
-  height: 132px;
-  margin: 36px 0 22px;
-  max-width: 350px;
-  border-bottom: 1px solid #42513d;
-  background: repeating-linear-gradient(
-    to top,
-    transparent 0 31px,
-    #ffffff0b 31px 32px
-  );
+.auth-landscape {
+  height: 150px;
+  margin: 28px 0 16px;
+  border-radius: 20px;
+  border: 1px solid #31443a;
+  background: #122a22 url(/ridge.svg) right center / cover no-repeat;
 }
-.auth-graph span {
-  flex: 1;
-  background: linear-gradient(#739263, #273427);
-  border-radius: 6px 6px 0 0;
+.auth-form > [role="alert"] {
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
 }
-.auth-graph span:last-child {
-  background: linear-gradient(#bcf578, #648f44);
+.auth-form > [role="alert"] p {
+  margin-bottom: 0;
+  color: var(--color-muted);
 }
 .auth-story a,
 .verify-help button {
@@ -142,7 +137,7 @@ main.auth-screen {
     gap: 9px;
   }
   .auth-copy,
-  .auth-graph {
+  .auth-landscape {
     display: none;
   }
 }
