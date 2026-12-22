@@ -3,20 +3,62 @@ import { Materials } from "../features/settings/materials";
 import {
   ClerkProvider,
   SignInButton,
+  SignUpButton,
   SignOutButton,
   useAuth,
 } from "@clerk/react";
+import Link from "next/link";
+import { ArrowRight, FlaskConical } from "lucide-react";
 import type { ReactNode } from "react";
 import { AccountBoundary, useAccount } from "./account";
 import type { CloudRepository } from "../storage/cloud";
 
 type Props = { children: (repo: CloudRepository | null) => ReactNode };
+function Welcome() {
+  return (
+    <main className="welcome" aria-labelledby="welcome-title">
+      <section>
+        <div className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+          <span className="logo" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          Semigap
+        </div>
+        <h1 id="welcome-title">Lanjutkan belajarmu.</h1>
+        <p>
+          Masuk untuk melihat sesi, jadwal, dan progresmu di semua perangkat.
+        </p>
+        <SignInButton mode="modal">
+          <button className="welcome-primary">
+            Masuk <ArrowRight size={18} aria-hidden />
+          </button>
+        </SignInButton>
+        <SignUpButton mode="modal">
+          <button>Daftar akun baru</button>
+        </SignUpButton>
+        <Link href="/?demo=1">
+          <FlaskConical size={16} aria-hidden /> Coba demo tanpa akun
+        </Link>
+      </section>
+    </main>
+  );
+}
+
 function Session({ children }: Props) {
   const { isLoaded, userId } = useAuth();
   if (!isLoaded) return <main>Memeriksa akun…</main>;
-  if (!userId) return <div key="local">{children(null)}</div>;
+  if (!userId) return <Welcome />;
   return (
-    <AccountBoundary key={userId}>
+    <AccountBoundary
+      key={userId}
+      fallback={
+        <SignOutButton>
+          <button className="back">Keluar</button>
+        </SignOutButton>
+      }
+    >
       {(repo) =>
         repo ? (
           children(repo)
@@ -48,21 +90,10 @@ export function ManagedPanel() {
     <>
       <section className="panel account-panel">
         <h2>Akun belajar</h2>
-        {account ? (
-          <>
-            <p>Sinkronisasi aktif · @{account.username}</p>
-            <SignOutButton>
-              <button className="back">Keluar</button>
-            </SignOutButton>
-          </>
-        ) : (
-          <>
-            <p>Data lokal tetap di perangkat. Masuk untuk membuka data akun.</p>
-            <SignInButton mode="modal">
-              <button className="session-primary">Masuk atau daftar</button>
-            </SignInButton>
-          </>
-        )}
+        {account && <p>Sinkronisasi aktif · @{account.username}</p>}
+        <SignOutButton>
+          <button className="back">Keluar</button>
+        </SignOutButton>
         {warning && (
           <p role="alert">
             {warning}{" "}

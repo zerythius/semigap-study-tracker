@@ -24,3 +24,13 @@ Check /api/health for database readiness. It does not probe Clerk, R2 or Resend.
 Each account has one replaceable JSON backup of its latest synced data. Download it and use the existing import preview to restore. The separate materials library accepts up to 20 PDF, PNG or JPEG files per profile, 3 MB each. File signatures and extensions are checked, but files are not malware scanned. Downloads are attachments. Metadata is stored in Neon and object paths use server-generated IDs.
 
 Before production, test live provider credentials and implement cleanup for Clerk account deletion, failed uploads and orphaned R2 objects. Do not enable public registration on this preview. No existing service or database should be removed during these checks.
+
+## Signed-out entry
+
+In managed mode every private route starts with Masuk and Daftar akun baru.
+The dashboard mounts only after Clerk resolves the user and Neon returns that
+user's profile. Signing out unmounts the store. The explicit demo link opens
+an in-memory dataset, and closing it returns signed-out visitors to the entry
+page. Legacy and static builds retain local access. API authorization remains
+server-side. The two-client repository test uses simulated identities and
+PGlite, so verify real Clerk sessions separately before release.

@@ -160,3 +160,39 @@ it("isolates materials and backs up only the authenticated snapshot with opt-in,
     JSON.parse(new TextDecoder().decode([...state.objects.values()][0])),
   ).toEqual(a.data);
 });
+
+it("syncs two independent clients and discards access on logout or account switch", async () => {
+  const { CloudRepository } = await import("../src/storage/cloud");
+  const original = globalThis.fetch;
+  let owner = "sync-a";
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    if (!owner) return Response.json({}, { status: 401 });
+    const result = await syncProfile(owner, JSON.parse(String(init.body)));
+    return Response.json(result.body ?? {}, { status: result.status });
+  });
+  try {
+    const desktop = (await CloudRepository.connect())!;
+    const phone = (await CloudRepository.connect())!;
+    const first = newStudyData();
+    first.settings.pomodoroMinutes = 32;
+    await desktop.save(first);
+    expect(await phone.poll()).toEqual(first);
+    const second = newStudyData();
+    second.settings.pomodoroMinutes = 41;
+    await phone.save(second);
+    expect(await desktop.poll()).toEqual(second);
+    owner = "";
+    expect(await CloudRepository.connect()).toBeNull();
+    await expect(phone.poll()).rejects.toMatchObject({ status: 401 });
+    owner = "sync-b";
+    const other = (await CloudRepository.connect())!;
+    expect(await other.load()).toEqual(newStudyData());
+    await expect(desktop.poll()).rejects.toMatchObject({ status: 401 });
+    await expect(desktop.save(first)).rejects.toThrow();
+    expect(await other.poll()).toBeNull();
+    owner = "sync-a";
+    expect(await (await CloudRepository.connect())!.load()).toEqual(second);
+  } finally {
+    vi.stubGlobal("fetch", original);
+  }
+});
