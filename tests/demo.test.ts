@@ -9,7 +9,8 @@ it("seeds valid rolling sessions on Jakarta dates across New Year", async () => 
   const data = await new DemoRepository(now).load();
   expect(studySchema.safeParse(data).success).toBe(true);
   expect(data.sessions[0].date).toBe("2026-01-01");
-  expect(data.sessions.at(-1)?.date).toBe("2025-12-03");
+  expect(data.sessions.some(s => s.date === "2025-12-03")).toBe(true);
+  expect(data.sessions.at(-1)!.date < "2025-08-01").toBe(true);
   const week = summarize(data, "2026-01-01", 7);
   expect(week.streak).toBe(6);
   expect(week.categories).toHaveLength(4);

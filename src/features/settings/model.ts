@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   categoryKey,
+  examDate,
   studySchema,
   type StudyData,
   type Category,
@@ -18,6 +19,7 @@ export type Preferences = Pick<
   | "soundEnabled"
 >;
 export type SettingsAction = { kind: "settings"; expected: StudyData } & (
+  | { action: "exam"; date?: string }
   | { action: "goal"; minutes: number; repeat: boolean; week: string }
   | { action: "preferences"; values: Preferences }
   | { action: "category"; category: Category }
@@ -76,6 +78,15 @@ export function configure(
     return { ...data, categories };
   }
   if (expected.settings !== data.settings) conflict();
+  if (cmd.action === "exam") {
+    const result = examDate.optional().safeParse(cmd.date);
+    if (!result.success)
+      throw new SettingsError("Pilih tanggal dalam periode UTBK 2027.");
+    const settings = { ...data.settings };
+    if (result.data) settings.utbk2027Date = result.data;
+    else delete settings.utbk2027Date;
+    return { ...data, settings };
+  }
   if (cmd.action === "preferences") {
     const v = cmd.values;
     if (

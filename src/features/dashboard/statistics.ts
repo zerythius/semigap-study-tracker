@@ -67,6 +67,7 @@ export function summarize(data: StudyData, today: string, range: 7 | 30) {
     .filter((c) => c.seconds > 0)
     .sort((a, b) => b.seconds - a.seconds);
   return {
+    daily,
     start,
     week,
     month,

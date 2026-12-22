@@ -4,7 +4,7 @@
 
 An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. No account or database setup required.
 
-![Desktop dashboard showing 18 of 30 weekly hours, a 14-day streak and category breakdown](docs/images/dashboard.jpg)
+![Desktop demo with a UTBK countdown, weekly progress and a 12-week study heatmap](docs/images/dashboard.jpg)
 
 ## From a study session to a weekly goal
 
@@ -15,9 +15,23 @@ An Indonesian-language study planner for students balancing university coursewor
 - **Correct** a session, search notes, filter by date and category or undo a deletion.
 - **Plan** a weekly target and adjust your time zone, week start and focus intervals.
 
-Both screenshots use sample study records. New profiles start with an empty log. Choose **Coba demo interaktif** or append `?demo=1` to explore sample sessions. Changes stay in memory until you reload or leave the demo. Imports and exports are unavailable in demo mode.
+All screenshots use sample study records. New profiles start with an empty log. Choose **Coba demo interaktif** or append `?demo=1` to explore sample sessions. Changes stay in memory until you reload or leave the demo. Imports and exports are unavailable in demo mode.
 
 <br clear="right">
+
+## UTBK countdown and study patterns
+
+[Desktop dashboard](docs/images/dashboard.jpg) · [Mobile dashboard](docs/images/analytics-mobile.jpg)
+
+The countdown starts with **20 April 2027**, the first day of the [official UTBK-SNBT exam window](https://snpmb.id/jadwal-penting). Use the calendar button on **Ringkasan** to choose the date on your exam card (20–29 April). Select **Hari pertama (otomatis)** to reset. The counter uses calendar days in your study time zone. It switches to a status message on and after the exam day.
+
+The optional exam date travels with your settings in backups and account sync. Existing v2 backups still load. Update all devices before saving a personal date because older clients validate settings strictly.
+
+After logging your first session, scroll to **Pola belajar**. Tap a cell or bar, or use Tab and the arrow keys to explore.
+
+- **Kalender belajar** shows the current week and 11 previous weeks. Any logged session counts as activity. Color intensity increases at 30, 60 and 120 minutes. A streak still requires at least one minute per day.
+- **Tren bulanan** includes five full calendar months and the current month through today. Both charts use recorded session dates and include manual entries.
+- **Durasi menurut jam mulai** groups the last 30 days by start hour in your study time zone. Each session contributes its entire duration to one hour. Untimed entries are excluded from this chart. This measures when you start studying, without estimating how effectively you learn.
 
 ## Study schedules and Google Calendar
 

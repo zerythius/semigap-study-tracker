@@ -40,7 +40,12 @@ const timer = z.strictObject({
   .refine(t => t.mode === "pomodoro" ? t.plannedSeconds !== null
     : t.plannedSeconds === null && t.phase === "focus", "Invalid timer mode");
 
+// https://snpmb.id/jadwal-penting — keep prior years readable in backups.
+export const utbk2027 = { start: "2027-04-20", end: "2027-04-29" };
+export const examDate = studyDate.refine(date => date >= utbk2027.start && date <= utbk2027.end);
+
 const settings = z.strictObject({
+  utbk2027Date: examDate.optional(),
   theme: z.enum(["dark", "light", "system"]),
   timezone: label.refine(timeZone => {
     try {

@@ -30,5 +30,5 @@ export default function Home() {
         )}
       </section>
     );
-  return <Dashboard data={state.data} />;
+  return <Dashboard data={state.data} commit={state.commit} />;
 }
