@@ -87,6 +87,7 @@ def check(browser):
     assert health.status == 200 and health.json() == {"status": "ok"}
     assert health.headers["cache-control"] == "no-store"
     mobile = browser.new_page(viewport={"width": 390, "height": 844})
+    assert desktop.context != mobile.context
     errors = []
     for page in (desktop, mobile):
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -121,6 +122,7 @@ def check(browser):
     expect(desktop.locator(".goal-info strong")).to_have_text("25 mnt")
     expect(button(desktop, "Salin data lokal")).to_have_count(0)
     mobile.goto(settings, wait_until="domcontentloaded")
+    expect(button(mobile, "Masuk")).to_be_visible()
     sign_in(mobile, "Masuk")
     expect(mobile.locator(".goal-info strong")).to_have_text("25 mnt")
     audit(mobile)
@@ -158,6 +160,9 @@ def check(browser):
     expect(desktop.locator(".goal-info strong")).to_have_text("25 mnt")
     assert desktop.evaluate("k => localStorage.getItem(k)", key) == local
     mobile.goto(settings, wait_until="domcontentloaded")
+    # Desktop logout must leave this independent mobile session intact.
+    expect(mobile.get_by_text("@" + username, exact=True)).to_be_visible()
+    expect(mobile.locator(".goal-info")).to_contain_text("16 jam")
     prompt = mobile.get_by_role("dialog")
     button(mobile, "Buat kode pemulihan").click()
     prompt.get_by_label("Kata sandi").fill("local test account")

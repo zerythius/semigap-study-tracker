@@ -1,6 +1,8 @@
 # Semigap Study Tracker
 
-[Try the interactive demo](https://semigap-study-tracker.vercel.app/?demo=1) · [Open your own tracker](https://semigap-study-tracker.vercel.app)
+[Try the interactive demo](https://semigap.vercel.app/?demo=1) · [Open your own tracker](https://semigap.vercel.app)
+
+[Original address](https://semigap-study-tracker.vercel.app) · Browser data stays on the address where it was saved. Export JSON before switching addresses.
 
 An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. No account or database setup required.
 
@@ -44,6 +46,10 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 - Export is one-way. Editing or deleting a plan does not change previous calendar copies. No Google sign-in or API key is needed in Semigap. Demo mode disables export and reminders.
 
 Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
+
+## Infrastructure preview
+
+See the [managed platform guide](docs/platform-preview.md) for Clerk, Neon, private R2 files, Resend receipts and the separate Cloudflare Pages build. Production deployment remains on Vercel.
 
 ## Optional account sync · v2.2
 

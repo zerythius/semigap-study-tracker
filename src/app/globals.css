@@ -115,6 +115,15 @@ nav a,
   border-radius: 12px;
   font-weight: 500;
 }
+nav a svg {
+  transition: transform 160ms ease-out;
+}
+nav a:active svg {
+  transform: scale(0.88);
+}
+nav a[aria-current] svg {
+  stroke-width: 2.4;
+}
 nav a[aria-current] {
   background: #233020;
   color: var(--color-accent);
@@ -161,7 +170,7 @@ dialog button {
 main {
   max-width: 1320px;
   margin: auto;
-  padding: 36px 4% 60px;
+  padding: 26px 4% 60px;
   outline: none;
 }
 .heading,
@@ -456,11 +465,16 @@ main > h1 {
     gap: 4px;
   }
   .mobile-brand {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-weight: 650;
     font-size: 20px;
-    color: var(--color-accent);
+    color: var(--color-foreground);
     letter-spacing: -0.04em;
+  }
+  .mobile-brand .logo {
+    scale: 0.78;
   }
   header {
     height: 60px;
@@ -563,6 +577,7 @@ main > h1 {
   *::before,
   *::after {
     transition: none !important;
+    animation: none !important;
   }
 }
 .metrics {
@@ -830,14 +845,21 @@ main > h1 {
   color: var(--color-accent);
 }
 .demo-notice {
-  margin-bottom: 22px;
-  padding: 12px 18px;
+  margin-bottom: 20px;
+  padding: 5px 6px 5px 16px;
   background: #182219;
   border: 1px solid #394e31;
   border-radius: 16px;
   font-size: 14px;
 }
+.demo-copy {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
 .demo-notice p {
+  margin: 0;
   color: #c6d2be;
   font-size: 13px;
 }
@@ -854,17 +876,19 @@ main > h1 {
   background: #293b22;
   border-radius: 12px;
 }
-.demo-start {
-  margin: 18px 0 0;
-}
+
 .demo-link:hover {
   background: #364e2c;
 }
 @media (max-width: 620px) {
   .demo-notice {
-    padding: 12px;
-    margin-bottom: 16px;
+    padding: 7px 8px 7px 12px;
+    margin-bottom: 14px;
     gap: 8px;
+  }
+  .demo-notice p {
+    font-size: 12px;
+    line-height: 1.4;
   }
   .demo-notice > svg,
   .demo-link > svg {

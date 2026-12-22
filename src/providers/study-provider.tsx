@@ -28,6 +28,7 @@ import {
   StorageConflict,
 } from "@/storage/local-storage";
 import { useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import { AccountBoundary, AccountContext } from "./account";
 import { CloudError, type CloudRepository } from "../storage/cloud";
 import { DemoRepository } from "@/storage/demo";
@@ -72,6 +73,11 @@ export function studyPath(path: string, demo: boolean) {
   return demo ? path + "?demo=1" : path;
 }
 
+const ManagedBoundary = dynamic(
+  () => import("./managed").then((m) => m.ManagedBoundary),
+  { ssr: false },
+);
+
 function ModeBoundary({
   children,
   enabled,
@@ -92,6 +98,10 @@ function ModeBoundary({
     <DemoContext.Provider value={demo}>
       {demo || !enabled ? (
         <Store key={demo ? "demo" : "local"}>{children}</Store>
+      ) : process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM === "managed" ? (
+        <ManagedBoundary>
+          {(cloud) => <Store cloud={cloud}>{children}</Store>}
+        </ManagedBoundary>
       ) : (
         <AccountBoundary>
           {(cloud) => <Store cloud={cloud}>{children}</Store>}

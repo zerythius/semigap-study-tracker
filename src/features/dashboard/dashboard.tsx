@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { studyPath, useDemo } from "@/providers/study-provider";
 import { AddSession } from "@/features/sessions/actions";
@@ -29,14 +29,18 @@ const Charts = dynamic(() => import("./charts").then((m) => m.Charts), {
 });
 
 function Counter({ value }: { value: number }) {
+  const displayed = useRef(0);
   const [number, setNumber] = useState(0);
   useEffect(() => {
+    const from = displayed.current;
+    if (from === value) return;
     let frame: number;
     const start = performance.now();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     function tick(now: number) {
       const t = reduce ? 1 : Math.max(0, Math.min((now - start) / 380, 1));
-      setNumber(Math.round(value * (1 - (1 - t) ** 3)));
+      displayed.current = Math.round(value + (from - value) * (1 - t) ** 3);
+      setNumber(displayed.current);
       if (t < 1) frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
@@ -69,6 +73,17 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
     [data, today, range],
   );
   const { week, target, month, streak, count } = stats;
+  const hasSessions = data.sessions.length > 0;
+  const focusLink = !data.activeTimer && (
+    <Link
+      className="focus-shortcut"
+      href={studyPath("/focus", demo)}
+      aria-label="Mulai fokus"
+      title="Mulai fokus"
+    >
+      <Play size={16} aria-hidden /> <span>Mulai fokus</span>
+    </Link>
+  );
   const date = new Date(today).toLocaleDateString("id-ID", {
     timeZone: "UTC",
     day: "numeric",
@@ -77,12 +92,13 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
   });
   return (
     <>
-      <div className="heading">
+      <div className="heading dash-heading">
         <h1>Ringkasan</h1>
         <span className="dash-date">
           <CalendarDays size={17} />
           {date}
         </span>
+        {hasSessions && focusLink}
         <AddSession />
       </div>
       <div className="overview-banner">
@@ -112,61 +128,83 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
         </section>
         <Countdown data={data} commit={commit} today={today} />
       </div>
-      <div className="metrics">
-        <div>
-          <Clock3 />
-          <span>Bulan ini</span>
-          <strong>{duration(month)}</strong>
-        </div>
-        <div>
-          <BookOpen />
-          <span>Sesi minggu ini</span>
-          <strong>
-            <Counter key={count} value={count} /> sesi
-          </strong>
-        </div>
-        <div>
-          <Flame />
-          <span>Streak</span>
-          <strong>
-            <Counter key={streak} value={streak} /> hari
-          </strong>
-        </div>
-      </div>
-      <div className="chart-heading">
-        <h2>Tren belajar</h2>
-        <Selector
-          label="Rentang grafik"
-          options={
-            [
-              [7, "7 hari"],
-              [30, "30 hari"],
-            ] as const
-          }
-          value={range}
-          choose={setRange}
-        />
-      </div>
-      {stats.total ? (
-        <Charts stats={stats} />
-      ) : (
-        <section className="panel" role="status">
-          <h2>
-            {data.sessions.length
-              ? "Belum ada sesi dalam rentang ini"
-              : "Belum ada sesi belajar"}
-          </h2>
+      {!hasSessions ? (
+        <section
+          className="panel first-session"
+          aria-labelledby="first-session-title"
+        >
+          <h2 id="first-session-title">Belum ada sesi belajar</h2>
           <p>
-            {data.sessions.length
-              ? "Pilih rentang lain untuk mencari aktivitas sebelumnya."
-              : "Grafik aktivitas dan pembagian waktu akan muncul setelah sesi pertama tercatat."}
+            {data.activeTimer
+              ? "Selesaikan sesi di halaman Fokus untuk melihat progres pertamamu."
+              : "Mulai timer untuk mencatat waktu otomatis, atau pilih Tambah sesi jika kamu sudah belajar."}
           </p>
-          {!demo && !data.sessions.length && !data.activeTimer && (
-            <Link className="demo-link demo-start" href={studyPath("/", true)}>
-              <Play size={16} aria-hidden /> Coba demo interaktif
-            </Link>
+          {!data.activeTimer && (
+            <div>
+              {focusLink}
+              {!demo && (
+                <Link className="demo-link" href={studyPath("/", true)}>
+                  Coba demo interaktif
+                </Link>
+              )}
+            </div>
           )}
         </section>
+      ) : (
+        <>
+          <div className="metrics">
+            <div>
+              <Clock3 />
+              <span>Bulan ini</span>
+              <strong>
+                <span className="long-duration">{duration(month)}</span>
+                <span className="short-duration" aria-hidden>
+                  {duration(month, true)}
+                </span>
+              </strong>
+            </div>
+            <div>
+              <BookOpen />
+              <span>Minggu ini</span>
+              <strong>
+                <Counter value={count} /> sesi
+              </strong>
+            </div>
+            <div>
+              <Flame />
+              <span>Streak</span>
+              <strong>
+                <Counter value={streak} /> hari
+              </strong>
+            </div>
+          </div>
+          <div className="chart-heading">
+            <h2>Tren belajar</h2>
+            <Selector
+              label="Rentang grafik"
+              options={
+                [
+                  [7, "7 hari"],
+                  [30, "30 hari"],
+                ] as const
+              }
+              value={range}
+              choose={setRange}
+            />
+          </div>
+          {stats.total ? (
+            <Charts stats={stats} />
+          ) : (
+            <section className="panel" role="status">
+              <h2>Belum ada sesi dalam rentang ini</h2>
+              <p>
+                {range === 7
+                  ? "Pilih 30 hari untuk melihat aktivitas sebelumnya."
+                  : "Lihat riwayat lengkap di halaman Sesi."}
+              </p>
+            </section>
+          )}
+        </>
       )}
       {stats.daily.size > 0 && (
         <Analytics data={data} today={today} daily={stats.daily} />
