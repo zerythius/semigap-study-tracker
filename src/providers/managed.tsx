@@ -14,6 +14,15 @@ import type { ReactNode } from "react";
 import { AccountBoundary, useAccount } from "./account";
 import type { CloudRepository } from "../storage/cloud";
 
+const localization = {
+  ...idID,
+  formFieldInputPlaceholder__emailAddress_username: "Email atau nama pengguna",
+  formFieldInputPlaceholder__emailAddress: "nama@contoh.com",
+  formFieldInputPlaceholder__username: "Pilih nama pengguna",
+  formFieldInputPlaceholder__password: "Masukkan kata sandi",
+  formFieldInputPlaceholder__signUpPassword: "Buat kata sandi",
+};
+
 type Props = { children: (repo: CloudRepository | null) => ReactNode };
 function Session({ children }: Props) {
   const { isLoaded, userId } = useAuth();
@@ -47,7 +56,7 @@ function Session({ children }: Props) {
 export function ManagedBoundary({ children }: Props) {
   return (
     <ClerkProvider
-      localization={idID}
+      localization={localization}
       appearance={{
         variables: {
           colorBackground: "#15191f",
