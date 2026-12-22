@@ -27,10 +27,34 @@ Before production, test live provider credentials and implement cleanup for Cler
 
 ## Signed-out entry
 
-In managed mode every private route starts with Masuk and Daftar akun baru.
+In managed mode signed-out visitors see the sign-in form and a Daftar link.
 The dashboard mounts only after Clerk resolves the user and Neon returns that
 user's profile. Signing out unmounts the store. The explicit demo link opens
 an in-memory dataset, and closing it returns signed-out visitors to the entry
 page. Legacy and static builds retain local access. API authorization remains
 server-side. The two-client repository test uses simulated identities and
 PGlite, so verify real Clerk sessions separately before release.
+
+## Authentication checks
+
+The managed entry embeds localized Clerk forms. Open a private path such as
+`/sessions` while signed out, switch to `/sessions?auth=signup`, and check that
+the app returns to the intended path after login. Clerk owns the hash for
+verification steps. Restarting verification removes that hash, reloads the
+form and discards unsent input. Bot protection stays on.
+
+Run `python tests/auth_browser.py` against a managed build on localhost:3447
+with the placeholder development publishable key for example.clerk.accounts.dev.
+The test blocks the SDK request to exercise the recovery screen, keyboard
+navigation and accessibility at three widths. It needs no real credentials.
+The SQLite browser suite checks independent login state in mobile and desktop
+contexts. Neither suite proves a successful Turnstile challenge.
+
+For provider acceptance, use two independent supported browsers on the private
+branch URL, each authorized for Vercel Preview. Check the signed-out state
+on both before signing in to the same synthetic account. Write a session,
+confirm it on the other device, change its duration there, and wait for an
+update on the first device. Sign out on one device and verify the other is
+still signed in. Verify registration separately in a normal browser with
+JavaScript and the Cloudflare challenge available. Never log session tokens,
+passwords or screenshots containing secrets.

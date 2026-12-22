@@ -2,54 +2,23 @@
 import { Materials } from "../features/settings/materials";
 import {
   ClerkProvider,
-  SignInButton,
-  SignUpButton,
+  ClerkFailed,
+  ClerkLoaded,
+  ClerkLoading,
   SignOutButton,
   useAuth,
 } from "@clerk/react";
-import Link from "next/link";
-import { ArrowRight, FlaskConical } from "lucide-react";
+import { idID } from "@clerk/localizations/id-ID";
+import { AuthScreen } from "./auth-screen";
 import type { ReactNode } from "react";
 import { AccountBoundary, useAccount } from "./account";
 import type { CloudRepository } from "../storage/cloud";
 
 type Props = { children: (repo: CloudRepository | null) => ReactNode };
-function Welcome() {
-  return (
-    <main className="welcome" aria-labelledby="welcome-title">
-      <section>
-        <div className="flex items-center gap-3 text-xl font-semibold tracking-tight">
-          <span className="logo" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          Semigap
-        </div>
-        <h1 id="welcome-title">Lanjutkan belajarmu.</h1>
-        <p>
-          Masuk untuk melihat sesi, jadwal, dan progresmu di semua perangkat.
-        </p>
-        <SignInButton mode="modal">
-          <button className="welcome-primary">
-            Masuk <ArrowRight size={18} aria-hidden />
-          </button>
-        </SignInButton>
-        <SignUpButton mode="modal">
-          <button>Daftar akun baru</button>
-        </SignUpButton>
-        <Link href="/?demo=1">
-          <FlaskConical size={16} aria-hidden /> Coba demo tanpa akun
-        </Link>
-      </section>
-    </main>
-  );
-}
-
 function Session({ children }: Props) {
   const { isLoaded, userId } = useAuth();
   if (!isLoaded) return <main>Memeriksa akun…</main>;
-  if (!userId) return <Welcome />;
+  if (!userId) return <AuthScreen />;
   return (
     <AccountBoundary
       key={userId}
@@ -78,9 +47,39 @@ function Session({ children }: Props) {
 export function ManagedBoundary({ children }: Props) {
   return (
     <ClerkProvider
+      localization={idID}
+      appearance={{
+        variables: {
+          colorBackground: "#15191f",
+          colorForeground: "#f4f4f5",
+          colorMutedForeground: "#bbc3ce",
+          colorPrimary: "#bcf578",
+          colorPrimaryForeground: "#11170b",
+          colorInput: "#0e1116",
+          colorInputForeground: "#f4f4f5",
+          colorDanger: "#ff9f9f",
+          colorNeutral: "#ffffff",
+          borderRadius: "0.8rem",
+          fontFamily: "inherit",
+        },
+        elements: {
+          rootBox: "sg-clerk-root",
+          cardBox: "sg-clerk-box",
+          card: "sg-clerk-card",
+          formFieldInput: "sg-clerk-input",
+        },
+      }}
       publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}
     >
-      <Session>{children}</Session>
+      <ClerkLoading>
+        <main role="status">Memeriksa akun…</main>
+      </ClerkLoading>
+      <ClerkFailed>
+        <AuthScreen unavailable />
+      </ClerkFailed>
+      <ClerkLoaded>
+        <Session>{children}</Session>
+      </ClerkLoaded>
     </ClerkProvider>
   );
 }
