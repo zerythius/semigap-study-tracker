@@ -21,7 +21,11 @@ Scope all new values to Preview and the branch `feat/managed-platform`. Use Sens
 
 Check /api/health for database readiness. It does not probe Clerk, R2 or Resend. Sign in with two test users and verify independent records, conflicting saves, logout and cross-device reads. Test upload, download and removal across accounts. Confirm a backup receipt with a controlled address. Repeat in demo mode and confirm it never writes to cloud services.
 
-Each account has one replaceable JSON backup of its latest synced data. Download it and use the existing import preview to restore. The separate materials library accepts up to 20 PDF, PNG or JPEG files per profile, 3 MB each. File signatures and extensions are checked, but files are not malware scanned. Downloads are attachments. Metadata is stored in Neon and object paths use server-generated IDs.
+Each profile has two independent private JSON snapshots. A manual backup replaces latest.json with the current synced record. The first successful Neon save and the first newer save at least 24 hours after the last automatic copy trigger a background update of automatic.json. There is no scheduled job during inactivity. Conditional writes prevent competing devices from replacing a newly written copy. Failures emit automatic_backup_failed and leave Neon intact. A later save retries.
+
+In Settings, refresh the timestamps, download either copy or preview a restore. Stop any active timer and confirm the replacement. Study JSON excludes login credentials and material files. Restoring it leaves the separate materials library intact.
+
+The separate materials library accepts up to 20 PDF, PNG or JPEG files per profile, 3 MB each. File signatures and extensions are checked, but files are not malware scanned. Downloads are attachments. Metadata is stored in Neon and object paths use server-generated IDs.
 
 Before production, test live provider credentials and implement cleanup for Clerk account deletion, failed uploads and orphaned R2 objects. Do not enable public registration on this preview. No existing service or database should be removed during these checks.
 

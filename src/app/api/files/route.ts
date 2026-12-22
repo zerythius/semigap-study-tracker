@@ -4,10 +4,12 @@ import { database } from "../../../server/neon";
 import { readBytes } from "../../../server/body";
 import {
   maxMaterial,
+  automatic,
   materialName,
   objectRequest,
 } from "../../../server/files";
-import { sendBackupReceipt } from "../../../server/mail";
+import { backupInfo } from "../../../server/backups";
+import { mailer, sendBackupReceipt } from "../../../server/mail";
 import { studySchema } from "../../../domain/study";
 import { report } from "../../../server/monitoring";
 
@@ -37,6 +39,17 @@ export async function POST(req: Request) {
     const id = z.uuid().parse(record.id);
     const params = new URL(req.url).searchParams;
     const action = params.get("action");
+    if (action === "backups") {
+      const [manual, auto] = await Promise.all([
+        backupInfo(id),
+        backupInfo(id, automatic),
+      ]);
+      return reply(200, {
+        manual: manual?.savedAt ?? null,
+        automatic: auto?.savedAt ?? null,
+        receipts: !!mailer(),
+      });
+    }
     if (action === "list") {
       const files =
         await sql`SELECT id,name FROM study_files WHERE profile_id=${id} ORDER BY created_at DESC`;
@@ -51,7 +64,7 @@ export async function POST(req: Request) {
         Buffer.from(JSON.stringify(data)),
       );
       let sent = false;
-      if (params.get("notify") === "1") {
+      if (params.get("notify") === "1" && mailer()) {
         try {
           const user = await session.client.users.getUser(session.owner);
           const address = user.primaryEmailAddress;
@@ -69,10 +82,13 @@ export async function POST(req: Request) {
     if (action === "upload") {
       const bytes = await readBytes(req, maxMaterial);
       if (!bytes) return reply(413);
-      const name = materialName(
-        decodeURIComponent(req.headers.get("x-file-name") ?? ""),
-        bytes,
-      );
+      let filename;
+      try {
+        filename = decodeURIComponent(req.headers.get("x-file-name") ?? "");
+      } catch {
+        return reply(400);
+      }
+      const name = materialName(filename, bytes);
       if (!name) return reply(400);
       const file = crypto.randomUUID();
       const [reserved] =
@@ -104,7 +120,13 @@ export async function POST(req: Request) {
       await database()`DELETE FROM study_files WHERE profile_id=${id} AND id=${file}`;
       return reply(200);
     }
-    const r = await objectRequest("GET", id, file);
+    const source = params.get("source");
+    if (source !== null && (file || source !== "automatic")) return reply(400);
+    const r = await objectRequest(
+      "GET",
+      id,
+      source === "automatic" ? automatic : file,
+    );
     if (!r.ok) return reply(404);
     return new Response(r.body, {
       headers: {

@@ -1,6 +1,26 @@
 import { useEffect, useState } from "react";
+import {
+  Cloud,
+  Download,
+  Files,
+  History,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { z } from "zod";
 
+const metadata = z.object({
+  manual: z.iso.datetime().nullable(),
+  automatic: z.iso.datetime().nullable(),
+  receipts: z.boolean(),
+});
+type BackupKind = "manual" | "automatic";
+const backupAction = (kind: BackupKind) =>
+  kind === "manual" ? "download" : "download&source=automatic";
+const formatDate = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 const item = z.object({ id: z.uuid(), name: z.string() });
 type Material = z.infer<typeof item>;
 async function request(profile: string, action: string, file?: File) {
@@ -27,7 +47,18 @@ async function request(profile: string, action: string, file?: File) {
     );
   return response;
 }
-export function Materials({ profile }: { profile: string }) {
+export function Materials({
+  profile,
+  preview,
+  timerActive,
+}: {
+  profile: string;
+  preview: (file: File) => Promise<void>;
+  timerActive: boolean;
+}) {
+  const [copies, setCopies] = useState<z.infer<typeof metadata>>();
+  const [reload, setReload] = useState(0);
+  const [unavailable, setUnavailable] = useState(false);
   const [files, setFiles] = useState<Material[]>([]);
   const [notify, setNotify] = useState(false);
   const [message, setMessage] = useState("");
@@ -36,6 +67,17 @@ export function Materials({ profile }: { profile: string }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
+    void request(profile, "backups")
+      .then((r) => r.json())
+      .then((data) => {
+        if (active) {
+          setCopies(metadata.parse(data));
+          setUnavailable(false);
+        }
+      })
+      .catch(() => {
+        if (active) setUnavailable(true);
+      });
     void request(profile, "list")
       .then((r) => r.json())
       .then((data) => {
@@ -53,7 +95,7 @@ export function Materials({ profile }: { profile: string }) {
     return () => {
       active = false;
     };
-  }, [profile]);
+  }, [profile, reload]);
   async function run(job: () => Promise<string>) {
     setError("");
     setMessage("");
@@ -69,6 +111,7 @@ export function Materials({ profile }: { profile: string }) {
   async function save() {
     const res = await request(profile, "backup&notify=" + Number(notify));
     const { sent } = await res.json();
+    setReload((n) => n + 1);
     return (
       "Cadangan tersimpan." +
       (notify
@@ -78,45 +121,127 @@ export function Materials({ profile }: { profile: string }) {
         : "")
     );
   }
-  async function download(file?: Material) {
+  async function download(file?: Material, kind: BackupKind = "manual") {
     const r = await request(
       profile,
-      "download" + (file ? "&id=" + file.id : ""),
+      file ? "download&id=" + file.id : backupAction(kind),
     );
     const link = document.createElement("a");
     link.href = URL.createObjectURL(await r.blob());
-    link.download = file?.name ?? "semigap-backup.json";
+    link.download = file?.name ?? "semigap-" + kind + ".json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     return "Unduhan dimulai.";
   }
+  async function restore(kind: BackupKind) {
+    const response = await request(profile, backupAction(kind));
+    await preview(
+      new File([await response.blob()], "semigap-" + kind + ".json", {
+        type: "application/json",
+      }),
+    );
+    return "";
+  }
+  function refresh() {
+    setMessage("");
+    setError("");
+    setLoading(true);
+    setReload((n) => n + 1);
+  }
   return (
-    <section className="panel">
-      <h2>Cadangan privat</h2>
-      <p>
-        Simpan data akun terbaru ke R2. Cadangan ini mengganti salinan
-        sebelumnya. Gunakan Impor JSON untuk memulihkan data.
-      </p>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={notify}
-          onChange={(e) => setNotify(e.target.checked)}
-        />
-        Kirim konfirmasi ke email terverifikasi
-      </label>
-      <div className="backup-buttons">
-        <button disabled={busy} onClick={() => void run(save)}>
-          Simpan cadangan
-        </button>
-        <button disabled={busy} onClick={() => void run(() => download())}>
-          Unduh JSON
+    <section className="panel private-storage" aria-busy={busy}>
+      <div className="settings-title">
+        <h2>
+          <Cloud aria-hidden />
+          Cadangan privat
+        </h2>
+        <button
+          disabled={busy || loading}
+          onClick={refresh}
+          aria-label="Perbarui daftar cadangan dan materi"
+        >
+          <RefreshCw aria-hidden />
         </button>
       </div>
-      <h2 className="mt-6">Materi belajar</h2>
       <p>
-        Lampiran disimpan terpisah dari JSON. Maksimal 20 berkas PDF, PNG, atau
-        JPEG, masing-masing 3 MB.
+        Cadangan otomatis dibuat saat perubahan pertama tersimpan setelah 24
+        jam. Cadangan manual disimpan terpisah.
+      </p>
+      {unavailable && (
+        <p role="alert">
+          Status cadangan belum tersedia. Coba perbarui daftar.
+        </p>
+      )}
+      {!unavailable && !copies && <p>Memeriksa cadangan…</p>}
+      {copies &&
+        (["automatic", "manual"] as const).map((kind) => {
+          const name = kind === "automatic" ? "Otomatis" : "Manual";
+          const time = copies[kind];
+          return (
+            <div key={kind} className="storage-row">
+              <div>
+                <strong>{name}</strong>
+                <small>
+                  {time ? (
+                    <time dateTime={time}>
+                      {formatDate.format(new Date(time))}
+                    </time>
+                  ) : (
+                    "Belum ada cadangan"
+                  )}
+                </small>
+              </div>
+              {time && (
+                <>
+                  <button
+                    disabled={busy}
+                    aria-label={"Unduh cadangan " + name}
+                    onClick={() => void run(() => download(undefined, kind))}
+                  >
+                    <Download aria-hidden />
+                  </button>
+                  <button
+                    className="plain"
+                    aria-label={"Pulihkan cadangan " + name}
+                    disabled={busy || timerActive}
+                    onClick={() => void run(() => restore(kind))}
+                  >
+                    <History aria-hidden />
+                    Pulihkan
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
+      {timerActive && <p>Selesaikan timer sebelum memulihkan data.</p>}
+      {copies?.receipts && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={notify}
+            onChange={(e) => setNotify(e.target.checked)}
+          />
+          Kirim konfirmasi ke email terverifikasi
+        </label>
+      )}
+      <div className="backup-buttons">
+        <button disabled={busy || loading} onClick={() => void run(save)}>
+          Simpan cadangan manual
+        </button>
+      </div>
+      <p role="status">{busy ? "Memproses…" : message}</p>
+      {error && <p role="alert">{error}</p>}
+      <div className="settings-title mt-6">
+        <h2>
+          <Files aria-hidden />
+          Materi belajar
+        </h2>
+        <small>{loading ? "Memuat…" : files.length + " / 20"}</small>
+      </div>
+      <p>
+        PDF, PNG, atau JPEG hingga 3 MB per berkas. Materi tetap terpisah saat
+        cadangan dipulihkan.
       </p>
       <label>
         Tambah materi
@@ -140,15 +265,15 @@ export function Materials({ profile }: { profile: string }) {
         />
       </label>
       {files.map((file) => (
-        <div key={file.id}>
+        <div className="storage-row" key={file.id}>
           <p>{file.name}</p>
-          <div className="backup-buttons">
+          <>
             <button
               disabled={busy}
               aria-label={"Unduh " + file.name}
               onClick={() => void run(() => download(file))}
             >
-              Unduh
+              <Download aria-hidden />
             </button>
             <button
               disabled={busy}
@@ -162,13 +287,11 @@ export function Materials({ profile }: { profile: string }) {
                   });
               }}
             >
-              Hapus
+              <Trash2 aria-hidden />
             </button>
-          </div>
+          </>
         </div>
       ))}
-      {error && <p role="alert">{error}</p>}
-      <p role="status">{busy ? "Memproses…" : message}</p>
     </section>
   );
 }

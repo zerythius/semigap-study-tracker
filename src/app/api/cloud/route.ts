@@ -102,6 +102,19 @@ export async function POST(req: NextRequest) {
     if (process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM === "managed") {
       const {managedRequest}=await import("../../../server/managed");
       const result=await managedRequest(req,cmd);
+      if (cmd.action === "save" && result.status === 200 &&
+          process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled" &&
+          process.env.VERCEL_ENV !== "production") {
+        // A committed Neon write stays successful if R2 is unavailable.
+        after(async () => {
+          try {
+            const {saveAutomatic} = await import("../../../server/backups");
+            await saveAutomatic(cmd.id, cmd.version + 1, cmd.data);
+          } catch {
+            report({ event: "automatic_backup_failed" });
+          }
+        });
+      }
       return reply(result.status,result.body);
     }
     const token = req.cookies.get(cookie)?.value;

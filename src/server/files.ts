@@ -17,19 +17,26 @@ export function materialName(name: string, bytes: Buffer) {
     ? cleaned
     : null;
 }
-export function objectKey(profile: string, file?: string) {
+export const automatic = Symbol("automatic");
+type Target = string | typeof automatic;
+export function objectKey(profile: string, file?: Target) {
   return (
     "profiles/" +
     z.uuid().parse(profile) +
     "/" +
-    (file === undefined ? "latest.json" : "materials/" + z.uuid().parse(file))
+    (file === automatic
+      ? "automatic.json"
+      : file === undefined
+        ? "latest.json"
+        : "materials/" + z.uuid().parse(file))
   );
 }
 export async function objectRequest(
-  method: "GET" | "PUT" | "DELETE",
+  method: "HEAD" | "GET" | "PUT" | "DELETE",
   profile: string,
-  file?: string,
+  file?: Target,
   bytes?: Uint8Array,
+  headers?: Record<string, string>,
 ) {
   const account = z
     .string()
@@ -49,12 +56,17 @@ export async function objectRequest(
   const url = `https://${account}.r2.cloudflarestorage.com/${bucket}/${objectKey(profile, file)}`;
   const response = await client.fetch(url, {
     method,
+    headers,
     body: bytes ? new Uint8Array(bytes) : undefined,
     redirect: "error",
     cache: "no-store",
     signal: AbortSignal.timeout(10000),
   });
-  if (!response.ok && !(method === "GET" && response.status === 404))
+  if (
+    !response.ok &&
+    !((method === "GET" || method === "HEAD") && response.status === 404) &&
+    !(method === "PUT" && headers && response.status === 412)
+  )
     throw Error("Storage unavailable");
   return response;
 }

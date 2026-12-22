@@ -1,3 +1,4 @@
+import { importBackup } from "../src/storage/backup";
 import { afterAll, beforeAll, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
@@ -45,6 +46,17 @@ vi.mock("../src/server/managed", () => ({
 vi.mock("aws4fetch", () => ({
   AwsClient: class {
     async fetch(url: string, init: RequestInit) {
+      if (init.method === "HEAD" || init.method === "GET") {
+        const data = state.objects.get(url);
+        return data
+          ? new Response(init.method === "GET" ? new Uint8Array(data) : null, {
+              headers: {
+                "last-modified": new Date().toUTCString(),
+                etag: '"test"',
+              },
+            })
+          : new Response(null, { status: 404 });
+      }
       if (init.method === "PUT")
         state.objects.set(url, init.body as Uint8Array);
       if (init.method === "DELETE") state.objects.delete(url);
@@ -154,6 +166,24 @@ it("isolates materials and backs up only the authenticated snapshot with opt-in,
   for (let i = 0; i < 2; i++) await send(a.account.id, "backup&notify=1");
   expect(state.mail).toBe(1);
   expect(state.objects.size).toBe(2);
+  expect(
+    await (await send(a.account.id, "download&id=" + file.id)).text(),
+  ).toBe("%PDF-1.7");
+  expect(
+    importBackup(await (await send(a.account.id, "download")).text()),
+  ).toEqual(a.data);
+  expect(await (await send(a.account.id, "backups")).json()).toEqual({
+    manual: expect.any(String),
+    automatic: null,
+    receipts: true,
+  });
+  expect((await send(a.account.id, "download&source=automatic")).status).toBe(
+    404,
+  );
+  state.owner = "student-b";
+  expect((await send(a.account.id, "download")).status).toBe(403);
+  expect((await send(b.account.id, "download")).status).toBe(404);
+  state.owner = "student-a";
   expect((await send(a.account.id, "remove&id=" + file.id)).status).toBe(200);
   expect(state.objects.size).toBe(1);
   expect(

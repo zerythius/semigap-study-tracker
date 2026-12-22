@@ -1,5 +1,4 @@
 "use client";
-import { Materials } from "../features/settings/materials";
 import {
   ClerkProvider,
   ClerkFailed,
@@ -111,9 +110,6 @@ export function ManagedPanel() {
           </p>
         )}
       </section>
-      {account && process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled" && (
-        <Materials key={account.id} profile={account.id} />
-      )}
     </>
   );
 }
