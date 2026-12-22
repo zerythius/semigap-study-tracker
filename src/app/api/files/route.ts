@@ -21,6 +21,7 @@ const reply = (status: number, data: unknown = {}) =>
 export async function POST(req: Request) {
   if (
     process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM !== "managed" ||
+    process.env.NEXT_PUBLIC_SEMIGAP_R2 !== "enabled" ||
     process.env.VERCEL_ENV === "production"
   )
     return reply(404);

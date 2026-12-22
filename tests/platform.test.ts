@@ -55,6 +55,7 @@ vi.mock("aws4fetch", () => ({
 beforeAll(async () => {
   await db.exec(readFileSync("db/001-study.sql", "utf8"));
   vi.stubEnv("NEXT_PUBLIC_SEMIGAP_PLATFORM", "managed");
+  vi.stubEnv("NEXT_PUBLIC_SEMIGAP_R2", "enabled");
   vi.stubEnv("R2_ACCOUNT_ID", "a".repeat(32));
   vi.stubEnv("R2_BUCKET", "preview-bucket");
   vi.stubEnv("R2_ACCESS_KEY_ID", "test");
@@ -110,6 +111,18 @@ function send(id: string, action: string, body?: string) {
     }),
   );
 }
+it("keeps files off when the preview uses only Clerk and Neon", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SEMIGAP_R2", undefined);
+  try {
+    expect((await send(crypto.randomUUID(), "backup&notify=1")).status).toBe(
+      404,
+    );
+    expect(state.objects.size).toBe(0);
+    expect(state.mail).toBe(0);
+  } finally {
+    vi.stubEnv("NEXT_PUBLIC_SEMIGAP_R2", "enabled");
+  }
+});
 it("rejects mismatched files, path traversal, oversized uploads and unauthenticated users", async () => {
   expect(materialName("test.png", Buffer.from("%PDF-"))).toBeNull();
   expect(materialName("../doc.pdf", Buffer.from("%PDF-"))).toBeNull();

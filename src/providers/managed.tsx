@@ -72,7 +72,9 @@ export function ManagedPanel() {
           </p>
         )}
       </section>
-      {account && <Materials key={account.id} profile={account.id} />}
+      {account && process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled" && (
+        <Materials key={account.id} profile={account.id} />
+      )}
     </>
   );
 }

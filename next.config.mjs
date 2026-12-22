@@ -8,11 +8,14 @@ export default async function config(phase) {
       "CLERK_SECRET_KEY",
       "SITE_URL",
       "DATABASE_URL",
-      "R2_ACCOUNT_ID",
-      "R2_BUCKET",
-      "R2_ACCESS_KEY_ID",
-      "R2_SECRET_ACCESS_KEY",
     ];
+    if (process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled")
+      required.push(
+        "R2_ACCOUNT_ID",
+        "R2_BUCKET",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+      );
     if (
       process.env.VERCEL_ENV === "production" ||
       process.env.SEMIGAP_WORKER_URL ||

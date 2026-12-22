@@ -11,11 +11,11 @@ The live deployment stays on Vercel. Its existing account service is unchanged. 
 
 Scope all new values to Preview and the branch `feat/managed-platform`. Use Sensitive variables for secrets. Leave the existing Production values alone. Do not set SEMIGAP_WORKER_URL or SEMIGAP_SERVICE_KEY on this branch.
 
-1. Create a dedicated Neon database. Run [001-study.sql](../db/001-study.sql) as the migration owner. Grant the runtime role schema usage and SELECT, INSERT, UPDATE on study_profiles and SELECT, INSERT, DELETE on study_files. Use its TLS connection string as DATABASE_URL.
+1. Create a dedicated Neon database. Run [001-study.sql](../db/001-study.sql) as the migration owner. Grant the runtime role schema usage and SELECT, INSERT, UPDATE on study_profiles. Only grant SELECT, INSERT, DELETE on study_files when enabling R2. Use its TLS connection string as DATABASE_URL.
 2. Use a Clerk development application with verified email sign-in. Set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY. Set SITE_URL to the exact stable branch URL with HTTPS and no trailing slash. Allow this origin in Clerk. Only Clerk handles login messages and recovery. The server validates the Clerk session and derives ownership from its user ID.
-3. Use a private R2 bucket without public access. Give a dedicated S3 credential object read/write access to just that bucket. Set R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
+3. Leave NEXT_PUBLIC_SEMIGAP_R2 unset for Clerk and Neon alone. This hides materials and disables the file API and receipts. To opt in later, set NEXT_PUBLIC_SEMIGAP_R2 to enabled. Use a private R2 bucket without public access. Give a dedicated S3 credential object read/write access to just that bucket. Set R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
 4. For optional backup receipts, verify a domain in Resend. Set RESEND_API_KEY and SEMIGAP_MAIL_FROM to a sending-only key and bare sender address. Leave both unset for no delivery. A requested receipt goes only to the verified primary Clerk address, at most once per hour per profile. No study records or links are emailed.
-5. Set NEXT_PUBLIC_SEMIGAP_PLATFORM to managed, then rebuild. Only this selector and the publishable key belong in public configuration. Remove the selector and redeploy to disable the preview.
+5. Set NEXT_PUBLIC_SEMIGAP_PLATFORM to managed, then rebuild. Only the two public selectors and the publishable key belong in public configuration. Remove the selector and redeploy to disable the preview.
 
 ## Verification and limits
 
