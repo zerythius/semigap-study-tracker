@@ -25,7 +25,7 @@ Each profile has two independent private JSON snapshots. A manual backup replace
 
 In Settings, refresh the timestamps, download either copy or preview a restore. Stop any active timer and confirm the replacement. Study JSON excludes login credentials and material files. Restoring it leaves the separate materials library intact.
 
-The separate materials library accepts up to 20 PDF, PNG or JPEG files per profile, 3 MB each. File signatures and extensions are checked, but files are not malware scanned. Downloads are attachments. Metadata is stored in Neon and object paths use server-generated IDs.
+The separate materials library accepts up to 20 PDF, PNG or JPEG files per profile, 3 MB each. The server checks normalized names, extensions, byte limits and basic format markers at both ends of each file. This does not decode the full document or scan it for malware. Downloads are attachments. Metadata is stored in Neon and object paths use server-generated IDs.
 
 Before production, test live provider credentials and implement cleanup for Clerk account deletion, failed uploads and orphaned R2 objects. Do not enable public registration on this preview. No existing service or database should be removed during these checks.
 
@@ -62,3 +62,10 @@ update on the first device. Sign out on one device and verify the other is
 still signed in. Verify registration separately in a normal browser with
 JavaScript and the Cloudflare challenge available. Never log session tokens,
 passwords or screenshots containing secrets.
+
+
+## Attachment failure handling
+
+The API checks the quota before sending a private object to R2. Only after R2 accepts the upload does Neon publish a slot in the library. Two devices may attempt the last slot together. The database constraint picks one winner. The other request removes only its own newly generated object and returns HTTP 409.
+
+A failed R2 delete leaves the metadata available for retry. An uncertain insert is checked by profile and file ID before cleanup. R2 and Neon do not share a transaction. A process interruption or a second outage can still leave an unreferenced object. Check file_request_failed and material_cleanup_failed in preview logs. Compare object IDs with study_files before any manual cleanup. Keep latest.json and automatic.json outside material cleanup.

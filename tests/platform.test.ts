@@ -8,10 +8,13 @@ import { newStudyData } from "../src/domain/defaults";
 import { materialName, objectKey } from "../src/server/files";
 import { POST } from "../src/app/api/files/route";
 
+const pdf = "%PDF-1.7\nstartxref\n9\n%%EOF";
 const db = new PGlite();
 const state = {
   owner: "student-a",
   mail: 0,
+  failure: "",
+  pause: undefined as undefined | (() => Promise<void>),
   objects: new Map<string, Uint8Array>(),
 };
 vi.mock("@neondatabase/serverless", () => ({
@@ -22,7 +25,12 @@ vi.mock("@neondatabase/serverless", () => ({
         (out, s, i) => out + (i ? "$" + i : "") + s,
         "",
       );
-      return (await db.query(query, values)).rows;
+      if (query.includes("INSERT INTO study_files") && state.failure === "sql")
+        throw Error("fixture");
+      const result = await db.query(query, values);
+      if (query.includes("INSERT INTO study_files") && state.failure === "ack")
+        throw Error("fixture");
+      return result.rows;
     },
 }));
 vi.mock("../src/server/managed", () => ({
@@ -46,6 +54,9 @@ vi.mock("../src/server/managed", () => ({
 vi.mock("aws4fetch", () => ({
   AwsClient: class {
     async fetch(url: string, init: RequestInit) {
+      if (state.failure === init.method)
+        return new Response(null, { status: 503 });
+      if (init.method === "PUT") await state.pause?.();
       if (init.method === "HEAD" || init.method === "GET") {
         const data = state.objects.get(url);
         return data
@@ -150,7 +161,7 @@ it("rejects mismatched files, path traversal, oversized uploads and unauthentica
 it("isolates materials and backs up only the authenticated snapshot with opt-in, throttled mail", async () => {
   const a = await profile("student-a"),
     b = await profile("student-b");
-  const upload = await send(a.account.id, "upload", "%PDF-1.7");
+  const upload = await send(a.account.id, "upload", pdf);
   expect(upload.status).toBe(201);
   const file = await upload.json();
   expect(await (await send(a.account.id, "list")).json()).toEqual({
@@ -168,7 +179,7 @@ it("isolates materials and backs up only the authenticated snapshot with opt-in,
   expect(state.objects.size).toBe(2);
   expect(
     await (await send(a.account.id, "download&id=" + file.id)).text(),
-  ).toBe("%PDF-1.7");
+  ).toBe(pdf);
   expect(
     importBackup(await (await send(a.account.id, "download")).text()),
   ).toEqual(a.data);
@@ -224,5 +235,113 @@ it("syncs two independent clients and discards access on logout or account switc
     expect(await (await CloudRepository.connect())!.load()).toEqual(second);
   } finally {
     vi.stubGlobal("fetch", original);
+  }
+});
+
+it("checks file framing and rejects empty, truncated and mismatched inputs", () => {
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const jpg = Buffer.from("ffd8ffe000100102ffda000801020304ffd9", "hex");
+  for (const [name, body] of [
+    ["猫.PNG", png],
+    ["Foto.jpeg", jpg],
+    ["UTBK.pdf", Buffer.from(pdf)],
+  ] as const) {
+    expect(materialName(name, body)).toBe(name);
+    expect(materialName(name, body.subarray(0, -1))).toBeNull();
+    expect(materialName(name, Buffer.alloc(0))).toBeNull();
+    expect(
+      materialName(name, Buffer.concat([body, Buffer.from("extra")])),
+    ).toBeNull();
+  }
+  expect(materialName("cover.pdf", png)).toBeNull();
+  expect(materialName(".hidden.pdf", Buffer.from(pdf))).toBeNull();
+});
+it("keeps failed uploads invisible and permits retries after delete failure", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const id = (await profile((state.owner = "failure-test"))).account.id;
+  const count = state.objects.size;
+  try {
+    for (const failure of ["PUT", "sql"]) {
+      state.failure = failure;
+      expect((await send(id, "upload", pdf)).status).toBe(503);
+      expect(await (await send(id, "list")).json()).toEqual({ files: [] });
+      expect(state.objects.size).toBe(count);
+    }
+    state.failure = "ack";
+    const response = await send(id, "upload", pdf);
+    expect(response.status).toBe(201);
+    const file = await response.json();
+    state.failure = "DELETE";
+    expect((await send(id, "remove&id=" + file.id)).status).toBe(503);
+    expect(await (await send(id, "list")).json()).toEqual({ files: [file] });
+    expect((await send(id, "download&id=" + file.id)).status).toBe(200);
+    state.failure = "";
+    expect((await send(id, "remove&id=" + file.id)).status).toBe(200);
+    expect(state.objects.size).toBe(count);
+    expect(JSON.stringify(log.mock.calls)).not.toContain(id);
+  } finally {
+    state.failure = "";
+    log.mockRestore();
+    state.owner = "student-a";
+  }
+});
+it("keeps an in-flight upload private and discards the losing object at the slot limit", async () => {
+  const id = (await profile((state.owner = "quota"))).account.id;
+  const count = state.objects.size;
+  const full = pdf.replace(
+    "startxref",
+    " ".repeat(3_000_000 - pdf.length) + "startxref",
+  );
+  try {
+    expect((await send(id, "upload", full)).status).toBe(201);
+    for (let n = 1; n < 19; n++)
+      expect((await send(id, "upload", pdf)).status).toBe(201);
+    const started = Promise.withResolvers<void>(),
+      release = Promise.withResolvers<void>();
+    state.pause = async () => {
+      started.resolve();
+      await release.promise;
+    };
+    const slow = send(id, "upload", pdf);
+    await started.promise;
+    state.pause = undefined;
+    expect((await (await send(id, "list")).json()).files).toHaveLength(19);
+    expect((await send(id, "upload", pdf)).status).toBe(201);
+    release.resolve();
+    expect((await slow).status).toBe(409);
+    expect((await send(id, "upload", pdf)).status).toBe(409);
+    expect(state.objects.size).toBe(count + 20);
+    const { files } = await (await send(id, "list")).json();
+    expect(files).toHaveLength(20);
+    for (const file of files)
+      expect((await send(id, "remove&id=" + file.id)).status).toBe(200);
+    expect(state.objects.size).toBe(count);
+  } finally {
+    state.pause = undefined;
+    state.owner = "student-a";
+  }
+}, 15000);
+it("keeps automatic snapshots isolated when the signed-in account changes", async () => {
+  const { saveAutomatic } = await import("../src/server/backups");
+  const a = (await profile("auto-a")).account.id,
+    b = (await profile("auto-b")).account.id;
+  const data = newStudyData();
+  data.settings.pomodoroMinutes = 39;
+  await saveAutomatic(a, 1, data);
+  const action = "download&source=automatic";
+  try {
+    state.owner = "auto-b";
+    expect((await send(a, action)).status).toBe(403);
+    expect((await send(b, action)).status).toBe(404);
+    state.owner = "auto-a";
+    const res = await send(a, action);
+    expect(res.headers.get("content-disposition")).toBe("attachment");
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(importBackup(await res.text())).toEqual(data);
+  } finally {
+    state.owner = "student-a";
   }
 });

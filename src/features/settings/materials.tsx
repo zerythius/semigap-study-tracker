@@ -9,6 +9,12 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 
+import {
+  cleanMaterialName,
+  materialSlots,
+  maxMaterial,
+} from "../../domain/material";
+
 const metadata = z.object({
   manual: z.iso.datetime().nullable(),
   automatic: z.iso.datetime().nullable(),
@@ -41,9 +47,11 @@ async function request(profile: string, action: string, file?: File) {
         ? "Cadangan atau materi belum tersedia."
         : response.status === 409
           ? "Slot penuh atau sedang digunakan. Muat ulang daftar."
-          : response.status === 400
-            ? "Gunakan PDF, JPEG, atau PNG dengan nama berkas sederhana."
-            : "Permintaan gagal. Periksa koneksi dan coba lagi.",
+          : response.status === 413
+            ? "Ukuran maksimum 3 MB."
+            : response.status === 400
+              ? "Periksa nama dan isi berkas. Gunakan PDF, JPEG, atau PNG yang utuh."
+              : "Permintaan gagal. Periksa koneksi dan coba lagi.",
     );
   return response;
 }
@@ -111,6 +119,7 @@ export function Materials({
   async function save() {
     const res = await request(profile, "backup&notify=" + Number(notify));
     const { sent } = await res.json();
+    setLoading(true);
     setReload((n) => n + 1);
     return (
       "Cadangan tersimpan." +
@@ -237,7 +246,9 @@ export function Materials({
           <Files aria-hidden />
           Materi belajar
         </h2>
-        <small>{loading ? "Memuat…" : files.length + " / 20"}</small>
+        <small>
+          {loading ? "Memuat…" : files.length + " / " + materialSlots}
+        </small>
       </div>
       <p>
         PDF, PNG, atau JPEG hingga 3 MB per berkas. Materi tetap terpisah saat
@@ -247,14 +258,18 @@ export function Materials({
         Tambah materi
         <input
           type="file"
-          disabled={loading || busy || files.length >= 20}
+          disabled={loading || busy || files.length >= materialSlots}
           accept=".pdf,.jpg,.jpeg,.png"
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = "";
             if (f)
               void run(async () => {
-                if (f.size > 3000000) throw Error("Ukuran maksimum 3 MB.");
+                if (!f.size || !cleanMaterialName(f.name))
+                  throw Error(
+                    "Pilih berkas PDF, PNG, atau JPEG yang tidak kosong dengan nama sederhana.",
+                  );
+                if (f.size > maxMaterial) throw Error("Ukuran maksimum 3 MB.");
                 const created = item.parse(
                   await (await request(profile, "upload", f)).json(),
                 );
@@ -276,7 +291,7 @@ export function Materials({
               <Download aria-hidden />
             </button>
             <button
-              disabled={busy}
+              disabled={busy || loading}
               aria-label={"Hapus " + file.name}
               onClick={() => {
                 if (confirm("Hapus permanen " + file.name + "?"))
