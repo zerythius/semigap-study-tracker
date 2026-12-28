@@ -12,6 +12,15 @@ export function lifecycleEnabled() {
   );
 }
 
+export function workerEnabled() {
+  return (
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM === "managed" &&
+    process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled" &&
+    process.env.NEXT_PUBLIC_ACCOUNT_LIFECYCLE === "worker"
+  );
+}
+
 // This connection has no direct rights on study_profiles or study_files.
 export async function maintenance() {
   const url = process.env.MAINTENANCE_DATABASE_URL;

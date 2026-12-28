@@ -103,21 +103,23 @@ export function ManagedPanel() {
         <SignOutButton>
           <button className="back">Keluar</button>
         </SignOutButton>
-        {account && process.env.NEXT_PUBLIC_ACCOUNT_LIFECYCLE === "enabled" && (
-          <details>
-            <summary className="cursor-pointer py-3">
-              Kelola atau hapus akun
-            </summary>
-            <p>
-              Ekspor data dan unduh materi terlebih dahulu. Setelah penghapusan
-              dikonfirmasi di Clerk, profil, cadangan, dan materi akan dihapus
-              permanen. Pembersihan berkas berjalan bertahap.
-            </p>
-            <button className="back" onClick={() => clerk.openUserProfile()}>
-              Buka pengaturan akun
-            </button>
-          </details>
-        )}
+        {account &&
+          (process.env.NEXT_PUBLIC_ACCOUNT_LIFECYCLE === "enabled" ||
+            process.env.NEXT_PUBLIC_ACCOUNT_LIFECYCLE === "worker") && (
+            <details>
+              <summary className="cursor-pointer py-3">
+                Kelola atau hapus akun
+              </summary>
+              <p>
+                Ekspor data dan unduh materi terlebih dahulu. Setelah
+                penghapusan dikonfirmasi di Clerk, profil, cadangan, dan materi
+                akan dihapus permanen. Pembersihan berkas berjalan bertahap.
+              </p>
+              <button className="back" onClick={() => clerk.openUserProfile()}>
+                Buka pengaturan akun
+              </button>
+            </details>
+          )}
         {warning && (
           <p role="alert">
             {warning}{" "}

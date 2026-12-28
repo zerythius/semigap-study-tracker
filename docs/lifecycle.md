@@ -1,8 +1,22 @@
 # Account deletion and storage operations
 
-These controls are disabled on existing deployments. Managed production is still blocked in both build and runtime. Keep the legacy Worker and D1 in service. Never reuse development data, credentials or buckets in production.
+Account deletion is opt-in. Managed production is still blocked in both build and runtime. Keep the legacy Worker and D1 in service. Never reuse development data, credentials or buckets in production.
 
-## Activation checklist for the private branch
+## Private Preview with a dedicated Cloudflare Worker
+
+Use this path for the protected Vercel branch. Only the Worker receives Clerk events. Its scheduled handler has no public HTTP route. Never distribute the Vercel project automation key.
+
+1. Apply the first SQL migration and the extra grants below. Then apply `db/003-preview-worker.sql`. Use the same development instance ID as the Clerk dashboard, and never set a production binding.
+2. Deploy `cloudflare/lifecycle.mjs` as the standalone module Worker `semigap-lifecycle-preview`. Bind the private R2 bucket `semigap-study-preview` as MATERIALS. Store the TLS PostgreSQL URL for semigap_jobs as the Worker secret MAINTENANCE_DATABASE_URL. The role must use the semigap database. Keep both Worker secrets out of the application.
+3. Subscribe only to user.deleted in the Clerk development instance, targeting the Worker's /api/clerk/events path. Store its signing secret as CLERK_WEBHOOK_SIGNING_SECRET. Do not enable deletion before delivery is verified. The Worker rejects a different instance, stale signatures and unexpected object paths.
+4. Configure a Cloudflare cron trigger every five minutes. A batch processes up to five jobs. Confirm that `SELECT public.study_worker_ready()` returns true and review failed invocations. A missing heartbeat for 20 minutes fails readiness. Test deletion on a fresh synthetic account only and verify delayed cleanup.
+5. Set NEXT_PUBLIC_ACCOUNT_LIFECYCLE=worker on the feat/managed-platform Preview branch only and rebuild. Verify /api/health. The app records upload attempts and displays the Clerk profile controls. Both built-in POST routes stay disabled in worker mode. Never enable both schedulers.
+
+To pause, disable Clerk self-deletion first, let outstanding events and jobs drain, then unset the branch flag and redeploy. Leave the Worker running while webhook delivery is enabled. No automatic recovery of deleted data is possible.
+
+## Alternative integrated deployment
+
+The following checklist documents the original direct route for environments that can receive signed events privately. Skip steps 2–5 on the protected branch when using the dedicated Worker.
 
 1. Use a disposable copy of the managed preview first. Test a database restore before enabling irreversible account deletion. Run db/001-study.sql followed by db/002-lifecycle.sql as the migration owner. Review the stage, instance and bucket before inserting the single binding row. Use dedicated login roles without ownership or inherited elevated privileges. The extra grants below assume the original application grants in platform-preview.md. Substitute the actual Clerk development instance ID and role names.
 

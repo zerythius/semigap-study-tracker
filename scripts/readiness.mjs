@@ -76,3 +76,22 @@ if (import.meta.main) {
     process.exitCode = 1;
   }
 }
+
+export function checkWorker(env) {
+  if (
+    env.VERCEL_ENV !== "preview" ||
+    env.NEXT_PUBLIC_SEMIGAP_R2 !== "enabled" ||
+    env.R2_BUCKET !== "semigap-study-preview" ||
+    env.SITE_URL !==
+      "https://semigap-study-tracker-git-feat-managed-platform-zeryth.vercel.app" ||
+    !env.CLERK_SECRET_KEY?.startsWith("sk_test_") ||
+    !env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith("pk_test_") ||
+    env.MAINTENANCE_DATABASE_URL ||
+    env.SEMIGAP_CLEANUP_SECRET ||
+    env.CLERK_WEBHOOK_SIGNING_SECRET ||
+    env.SEMIGAP_RECEIPTS === "resend"
+  )
+    throw Error(
+      "Use isolated preview credentials and the dedicated lifecycle worker.",
+    );
+}

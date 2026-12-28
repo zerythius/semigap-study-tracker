@@ -1,6 +1,7 @@
 import { createClerkClient } from "@clerk/backend";
 import { storage } from "./files";
-import { maintenance, lifecycleEnabled } from "./lifecycle";
+import { database } from "./neon";
+import { maintenance, lifecycleEnabled, workerEnabled } from "./lifecycle";
 import { report } from "./monitoring";
 
 async function identity() {
@@ -44,6 +45,14 @@ async function bucket() {
   }
 }
 async function backlog() {
+  if (workerEnabled()) {
+    const [row] = await database()`SELECT public.study_worker_ready() AS ready`;
+    if (row?.ready !== true) {
+      report({ event: "cleanup_overdue" });
+      throw Error("Missing worker heartbeat or overdue cleanup");
+    }
+    return;
+  }
   const sql = await maintenance();
   const [row] =
     await sql`SELECT EXISTS(SELECT FROM public.study_deletions WHERE profile_id IS NOT NULL AND requested_at<now()-interval '1 hour') OR EXISTS(SELECT FROM public.study_uploads WHERE retry_at<now()-interval '1 hour') AS overdue`;
@@ -56,6 +65,6 @@ export async function checkServices() {
   await Promise.all([
     identity(),
     process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled" && bucket(),
-    lifecycleEnabled() && backlog(),
+    (lifecycleEnabled() || workerEnabled()) && backlog(),
   ]);
 }
