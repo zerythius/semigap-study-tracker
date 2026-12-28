@@ -14,8 +14,33 @@ import type { ReactNode } from "react";
 import { AccountBoundary, useAccount } from "./account";
 import type { CloudRepository } from "../storage/cloud";
 
-const localization = {
+// Clerk validates the typed phrase against its localized placeholder.
+const deletionPhrase = "Hapus akun";
+export const localization = {
   ...idID,
+  formFieldInputPlaceholder__confirmDeletionUserAccount: deletionPhrase,
+  userProfile: {
+    ...idID.userProfile,
+    start: {
+      ...idID.userProfile?.start,
+      headerTitle__account: "Detail profil",
+      headerTitle__security: "Keamanan",
+      activeDevicesSection: {
+        ...idID.userProfile?.start?.activeDevicesSection,
+        title: "Perangkat aktif",
+      },
+      dangerSection: {
+        ...idID.userProfile?.start?.dangerSection,
+        title: "Penghapusan akun",
+        deleteAccountButton: deletionPhrase,
+      },
+    },
+    deletePage: {
+      ...idID.userProfile?.deletePage,
+      actionDescription: `Ketik "${deletionPhrase}" di bawah untuk melanjutkan.`,
+      confirm: deletionPhrase,
+    },
+  },
   formFieldInputPlaceholder__emailAddress_username: "Email atau nama pengguna",
   formFieldInputPlaceholder__emailAddress: "nama@contoh.com",
   formFieldInputPlaceholder__username: "Pilih nama pengguna",
