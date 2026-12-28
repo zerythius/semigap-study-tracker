@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { lifecycleEnabled } from "../../../server/lifecycle";
 import { authenticate } from "../../../server/managed";
 import { database } from "../../../server/neon";
 import { readBytes } from "../../../server/body";
@@ -93,6 +94,9 @@ export async function POST(req: Request) {
         await sql`SELECT count(*)::int AS used FROM study_files WHERE profile_id=${id}`;
       if (usage.used >= materialSlots) return reply(409);
       const file = crypto.randomUUID();
+      if (lifecycleEnabled()) {
+        await database()`INSERT INTO public.study_uploads(profile_id,file_id) VALUES (${id},${file})`;
+      }
       const discard = async () => {
         try {
           await objectRequest("DELETE", id, file);

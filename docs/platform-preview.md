@@ -19,7 +19,7 @@ Scope all new values to Preview and the branch `feat/managed-platform`. Use Sens
 
 ## Verification and limits
 
-Check /api/health for database readiness. It does not probe Clerk, R2 or Resend. Sign in with two test users and verify independent records, conflicting saves, logout and cross-device reads. Test upload, download and removal across accounts. Preview all three email examples. Check the simulation box, save a manual backup on a test profile, and confirm the simulated receipt appears. Repeat in demo mode and confirm it never writes to cloud services.
+Check /api/health for Neon and Clerk readiness, plus R2 when enabled. Simulated email never contacts Resend. Sign in with two test users and verify independent records, conflicting saves, logout and cross-device reads. Test upload, download and removal across accounts. Preview all three email examples. Check the simulation box, save a manual backup on a test profile, and confirm the simulated receipt appears. Repeat in demo mode and confirm it never writes to cloud services.
 
 Each profile has two independent private JSON snapshots. A manual backup replaces latest.json with the current synced record. The first successful Neon save and the first newer save at least 24 hours after the last automatic copy trigger a background update of automatic.json. There is no scheduled job during inactivity. Conditional writes prevent competing devices from replacing a newly written copy. Failures emit automatic_backup_failed and leave Neon intact. A later save retries.
 
@@ -27,7 +27,7 @@ In Settings, refresh the timestamps, download either copy or preview a restore. 
 
 The separate materials library accepts up to 20 PDF, PNG or JPEG files per profile, 3 MB each. The server checks normalized names, extensions, byte limits and basic format markers at both ends of each file. This does not decode the full document or scan it for malware. Downloads are attachments. Metadata is stored in Neon and object paths use server-generated IDs.
 
-Before production, test live provider credentials and implement cleanup for Clerk account deletion, failed uploads and orphaned R2 objects. Do not enable public registration on this preview. No existing service or database should be removed during these checks.
+Before production, test live provider credentials and complete the [account lifecycle checklist](lifecycle.md). Cleanup is opt-in and requires a migration, signed event delivery and a scheduler. Do not enable public registration on this preview. No existing service or database should be removed during these checks.
 
 ## Signed-out entry
 

@@ -18,6 +18,8 @@ async function probe(): Promise<Health> {
         await database()`SELECT id, version, generation, snapshot, clerk_id FROM study_profiles LIMIT 0`;
         if (process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled")
           await database()`SELECT profile_id,id,slot,name FROM study_files LIMIT 0`;
+        const { checkServices } = await import("./services");
+        await checkServices();
         return "ok";
       }
       if (await checkDeployment(process.env, fetch, true)) return "ok";

@@ -1,0 +1,38 @@
+# Account deletion and storage operations
+
+These controls are disabled on existing deployments. Managed production is still blocked in both build and runtime. Keep the legacy Worker and D1 in service. Never reuse development data, credentials or buckets in production.
+
+## Activation checklist for the private branch
+
+1. Use a disposable copy of the managed preview first. Test a database restore before enabling irreversible account deletion. Run db/001-study.sql followed by db/002-lifecycle.sql as the migration owner. Review the stage, instance and bucket before inserting the single binding row. Use dedicated login roles without ownership or inherited elevated privileges. The extra grants below assume the original application grants in platform-preview.md. Substitute the actual Clerk development instance ID and role names.
+
+```sql
+BEGIN;
+INSERT INTO public.study_binding(instance_id,bucket,stage)
+  VALUES ('ins_REPLACE_ME','semigap-study-preview','preview');
+GRANT INSERT(profile_id,file_id) ON public.study_uploads TO semigap_preview;
+GRANT USAGE ON SCHEMA public TO semigap_jobs;
+GRANT SELECT ON public.study_binding TO semigap_jobs;
+GRANT SELECT(profile_id,requested_at,retry_at,attempts),
+      UPDATE(profile_id,retry_at,attempts) ON public.study_deletions TO semigap_jobs;
+GRANT SELECT(profile_id,file_id,retry_at), DELETE ON public.study_uploads TO semigap_jobs;
+GRANT EXECUTE ON FUNCTION public.study_forget(text), public.study_claim_upload() TO semigap_jobs;
+COMMIT;
+```
+
+2. In the branch's private Vercel environment, use a separate sensitive MAINTENANCE_DATABASE_URL for the jobs role on the same Neon host and database. Require TLS. Keep the R2 credential restricted to the private preview bucket. Verify HeadBucket, ListObjectsV2 and deletion of a disposable test object only.
+3. Configure a Clerk development endpoint for user.deleted at /api/clerk/events. Use the corresponding CLERK_INSTANCE_ID and sensitive CLERK_WEBHOOK_SIGNING_SECRET. Keep dashboard access private. Validate delivery through deployment protection before allowing self-deletion. Do not remove protection, expose a public share link or put credentials into a URL. If the webhook cannot reach this deployment, keep the feature disabled.
+4. Set a separate random SEMIGAP_CLEANUP_SECRET of at least 32 characters in the branch and a trusted scheduler. Run `node scripts/cleanup.mjs` every five minutes with SITE_URL set to the exact branch origin. A private scheduler may use an approved deployment automation credential in VERCEL_AUTOMATION_BYPASS_SECRET. The script only accepts this branch and refuses redirects. Alert on nonzero exit. No scheduler or secret is created by merging this code.
+5. For acceptance testing, set NEXT_PUBLIC_ACCOUNT_LIFECYCLE=enabled, keep receipts simulated, and rebuild. Enable self-deletion in Clerk only for the controlled test. In Settings open account management and use Clerk's own confirmation. Verify that deletion of synthetic account A leaves B unchanged, including objects and backups. Replay the signed event, confirm that a stale session cannot recreate A, and check the queue after the delayed second pass. Never use real accounts for this test.
+
+## Monitoring and recovery
+
+The managed health endpoint checks Neon, the Clerk instance and the R2 bucket. When enabled, it also checks the stage binding and backlog. The response is generic. Inspect fixed log labels identity_unavailable, storage_unavailable, cleanup_overdue, deletion_failed, cleanup_failed and material_cleanup_failed. The existing main-branch monitor still watches legacy production. Check private preview health separately. Simulated receipts make no Resend request. Real mail delivery failures are logged only when actual delivery is enabled.
+
+A single database transaction removes the profile and cascading file metadata and records a pending profile UUID. A SHA-256 digest of the Clerk ID remains indefinitely to prevent replay or recreation. This is a pseudonymous record. Review retention before public release. Files can remain while a job is pending. The worker leases jobs for five minutes and deletes only recognized keys below a deleted profile's UUID. It verifies the prefix again at least 15 minutes after the event. Jobs older than one hour degrade health. New uploads record intent before PUT. Publication clears intent transactionally. After one hour the worker can retry unpublished files. Pre-existing orphan objects in active profiles require separate manual review.
+
+If delivery fails, use Clerk's event retry after correcting the binding. If cleanup fails, repair storage permissions and rerun the scheduler. Never clear the queue manually. Unknown keys halt that job for review. To pause new deletions, disable self-deletion first and drain outstanding events and jobs before removing the feature flag. A rollback cannot restore deleted data.
+
+## Future production preflight
+
+Run `node scripts/readiness.mjs` in a segregated environment with proposed live settings. This checks configuration shape offline, including separate roles, the production bucket, live key prefixes, a custom HTTPS origin and simulated or disabled receipts. It never verifies ownership or grants. The script does not unlock production. A later release must explicitly bind the live instance, stage, worker target, monitoring and storage and verify the full lifecycle before cutover.

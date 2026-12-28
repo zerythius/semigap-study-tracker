@@ -61,22 +61,8 @@ export async function objectRequest(
   bytes?: Uint8Array,
   headers?: Record<string, string>,
 ) {
-  const account = z
-    .string()
-    .regex(/^[a-f0-9]{32}$/)
-    .parse(process.env.R2_ACCOUNT_ID);
-  const bucket = z
-    .string()
-    .regex(/^[a-z0-9-]{3,63}$/)
-    .parse(process.env.R2_BUCKET);
-  const client = new AwsClient({
-    accessKeyId: z.string().min(1).parse(process.env.R2_ACCESS_KEY_ID),
-    secretAccessKey: z.string().min(1).parse(process.env.R2_SECRET_ACCESS_KEY),
-    region: "auto",
-    service: "s3",
-    retries: 0,
-  });
-  const url = `https://${account}.r2.cloudflarestorage.com/${bucket}/${objectKey(profile, file)}`;
+  const { client, base } = storage();
+  const url = base + "/" + objectKey(profile, file);
   const response = await client.fetch(url, {
     method,
     headers,
@@ -92,4 +78,26 @@ export async function objectRequest(
   )
     throw Error("Storage unavailable");
   return response;
+}
+
+export function storage() {
+  const account = z
+    .string()
+    .regex(/^[a-f0-9]{32}$/)
+    .parse(process.env.R2_ACCOUNT_ID);
+  const bucket = z
+    .string()
+    .regex(/^[a-z0-9-]{3,63}$/)
+    .parse(process.env.R2_BUCKET);
+  const client = new AwsClient({
+    accessKeyId: z.string().min(1).parse(process.env.R2_ACCESS_KEY_ID),
+    secretAccessKey: z.string().min(1).parse(process.env.R2_SECRET_ACCESS_KEY),
+    region: "auto",
+    service: "s3",
+    retries: 0,
+  });
+  return {
+    client,
+    base: `https://${account}.r2.cloudflarestorage.com/${bucket}`,
+  };
 }

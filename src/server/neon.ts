@@ -10,8 +10,8 @@ const profile = z.object({
   generation: version,
   snapshot: studySchema,
 });
-export function database() {
-  return neon(process.env.DATABASE_URL!, {
+export function database(url = process.env.DATABASE_URL!) {
+  return neon(url, {
     fetchOptions: { signal: AbortSignal.timeout(8000), cache: "no-store" },
   });
 }

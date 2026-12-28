@@ -1,4 +1,5 @@
 import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { checkLifecycle } from "./scripts/readiness.mjs";
 import { checkDeployment } from "./cloudflare/check.mjs";
 
 export default async function config(phase) {
@@ -30,6 +31,8 @@ export default async function config(phase) {
         Boolean(process.env.SEMIGAP_MAIL_FROM)
     )
       throw Error("Configure both Resend settings or leave both unset.");
+    if (process.env.NEXT_PUBLIC_ACCOUNT_LIFECYCLE === "enabled")
+      checkLifecycle(process.env, "preview");
     const site = new URL(process.env.SITE_URL);
     if (
       site.origin !== process.env.SITE_URL ||
