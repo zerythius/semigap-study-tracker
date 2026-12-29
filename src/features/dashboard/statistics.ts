@@ -82,10 +82,14 @@ export function summarize(data: StudyData, today: string, range: 7 | 30) {
 
 export type Summary = ReturnType<typeof summarize>;
 
-export function duration(seconds: number) {
+export function duration(seconds: number, compact = false) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   if (seconds < 60) return seconds ? seconds + " dtk" : "0 jam";
+  if (compact)
+    return [hours && hours + "j", minutes && minutes + "m"]
+      .filter(Boolean)
+      .join(" ");
   return [hours && hours + " jam", minutes && minutes + " mnt"]
     .filter(Boolean)
     .join(" ");

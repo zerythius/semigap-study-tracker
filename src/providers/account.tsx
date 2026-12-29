@@ -42,7 +42,9 @@ export async function changeAccount(
 
 export function AccountBoundary({
   children,
+  fallback,
 }: {
+  fallback?: ReactNode;
   children: (repo: CloudRepository | null) => ReactNode;
 }) {
   const [repo, setRepo] = useState<CloudRepository | null | "error">();
@@ -81,9 +83,11 @@ export function AccountBoundary({
           Coba lagi
         </button>
         <p>
-          <button onClick={() => setRepo(null)}>
-            Gunakan data lokal tanpa sinkronisasi
-          </button>
+          {fallback ?? (
+            <button onClick={() => setRepo(null)}>
+              Gunakan data lokal tanpa sinkronisasi
+            </button>
+          )}
         </p>
       </main>
     );

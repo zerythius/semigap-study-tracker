@@ -100,4 +100,7 @@ it("starts empty and formats short durations", () => {
   });
   expect(duration(30)).toBe("30 dtk");
   expect(duration(5400)).toBe("1 jam 30 mnt");
+  expect(duration(5400, true)).toBe("1j 30m");
+  expect(duration(3600, true)).toBe("1j");
+  expect(duration(600, true)).toBe("10m");
 });

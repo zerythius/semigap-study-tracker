@@ -32,14 +32,20 @@ def check(browser, origin, width):
     def navigate(path):
         page.locator(f'nav a[href="{path}"]').click()
         page.wait_for_url(origin + path)
+        expect(page.locator('nav a[aria-current="page"]')).to_have_attribute("href", path)
         expect(page.locator("main h1")).to_be_visible()
 
     expect(page.get_by_text("Belum ada sesi belajar")).to_be_visible()
+    shortcut = page.get_by_role("link", name="Mulai fokus", exact=True)
+    expect(shortcut).to_have_attribute("href", "/focus")
+    expect(page.locator(".metrics")).to_have_count(0)
     audit(page)
     page.get_by_role("link", name="Coba demo interaktif").press("Enter")
     expect(page.locator("#demo-notice")).to_be_focused()
     expect(page.locator(".activity svg").first).to_be_visible()
     expect(page.get_by_role("region", name="Mode demo")).to_be_visible()
+    if width >= 360:
+        expect(shortcut).to_have_attribute("href", "/focus?demo=1")
     button("30 hari").click()
     expect(page.locator("table caption")).to_contain_text("30 hari")
     page.locator(".distribution button").first.click()
@@ -140,6 +146,7 @@ def check(browser, origin, width):
     expect(page.locator(".live-timer")).to_have_attribute("href", "/focus?demo=1")
     navigate("/?demo=1")
     expect(page.locator(".total")).to_contain_text("20 jam")
+    expect(shortcut).to_have_count(0)
     expect(page.locator(".live-timer")).to_be_visible()
     page.get_by_role("link", name="Keluar demo").click()
     expect(page.locator(".total strong")).to_have_text("27 mnt")

@@ -38,3 +38,4 @@ next-env.d.ts
 !.env.example
 .vercel/
 npm-debug.log*
+.pages-*/

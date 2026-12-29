@@ -1,5 +1,16 @@
 # Release notes
 
+## v2.4.0-rc.1 · Managed accounts in private Preview · 29 December 2026
+
+- Show Indonesian Clerk sign-in and registration before the personal dashboard. Keep the demo available without an account.
+- Save versioned study profiles in Neon. Reject stale changes when another device has already saved a newer version.
+- Store manual and automatic JSON backups separately from PDF and image materials in private R2 storage. Preview backup receipts with simulated delivery.
+- Process signed Clerk deletion events in a dedicated Worker. Remove the profile, queue storage cleanup and monitor the scheduler heartbeat.
+- Align the deletion prompt with the accepted phrase **Hapus akun**. Add regression tests for account controls, overdue cleanup and attachments that finish uploading after deletion.
+- Export the local and demo app for Cloudflare Pages. Keep the full application on Vercel and the production account service on D1.
+
+See the [release checklist](docs/release-candidate.md) for acceptance evidence, remaining checks and rollback steps. Existing accounts are not migrated.
+
 ## v2.3.0 · Study analytics and UTBK countdown
 
 - Count down to the first day of UTBK-SNBT 2027 or select a personal exam date. Keep the preference in backups and optional account sync.

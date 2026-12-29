@@ -343,3 +343,86 @@
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
+
+.focus-shortcut,
+.first-session > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.focus-shortcut {
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid #39414b;
+  border-radius: 12px;
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 550;
+}
+.focus-shortcut:hover {
+  background: #252b32;
+}
+.dash-heading .focus-shortcut span {
+  color: inherit;
+}
+.focus-shortcut svg {
+  color: var(--color-accent);
+}
+.first-session {
+  background: linear-gradient(105deg, #17231e, var(--color-surface) 76%);
+}
+.first-session p {
+  color: var(--color-muted);
+  margin: 6px 0 0;
+  max-width: 60ch;
+}
+.first-session > div {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.first-session .demo-link {
+  margin: 0;
+}
+.short-duration {
+  display: none;
+}
+@media (max-width: 980px) {
+  .dash-heading .dash-date {
+    display: none;
+  }
+  .dash-heading h1 {
+    margin-right: auto;
+  }
+}
+@media (max-width: 610px) {
+  .short-duration {
+    display: inline;
+  }
+  .long-duration {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .dash-heading {
+    gap: 8px;
+  }
+  .dash-heading .focus-shortcut {
+    width: 44px;
+    padding: 0;
+    flex: none;
+  }
+  .dash-heading .focus-shortcut span {
+    display: none;
+  }
+  .first-session > div > a {
+    flex: 1 0 auto;
+  }
+}
+@media (max-width: 359px) {
+  .dash-heading .focus-shortcut {
+    display: none;
+  }
+}

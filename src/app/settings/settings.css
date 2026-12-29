@@ -300,3 +300,70 @@
   line-height: 1.35;
   padding-block: 8px;
 }
+
+.private-storage .storage-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.private-storage .storage-row > :first-child {
+  margin: 0 auto 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.private-storage .storage-row button:hover:not(:disabled) { background: #242b34; }
+.private-storage input::file-selector-button { color: var(--color-accent); margin-right: 12px; min-height: 42px; cursor: pointer; }
+.private-storage [role="status"]:empty { margin: 0; }
+@media (max-width: 420px) {
+  .private-storage .storage-row { flex-wrap: wrap; }
+  .private-storage .storage-row > div { flex-basis: 100%; }
+}
+
+.receipt-preview {
+  margin-top: 14px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 6px;
+}
+.receipt-preview summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.receipt-preview summary span {
+  color: var(--color-accent);
+  font-size: 12px;
+  background: #17322c;
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+.receipt-preview summary::after {content: "+"; margin-left: auto;}
+.receipt-preview[open] summary::after {content: "−";}
+.receipt-preview .notice-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  background: #11161d;
+  border-radius: 12px;
+  margin: 14px 0;
+  padding: 3px;
+}
+.receipt-preview .notice-options button {font-size: 13px;}
+.receipt-preview button[aria-pressed="true"] {background: #223e38; color: var(--color-accent);}
+.notice-header {display: grid; gap: 4px; margin-bottom: 12px;}
+.receipt-preview iframe, .notice-text {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: #101619;
+}
+.receipt-preview iframe {height: 340px; display: block;}
+.notice-text {white-space: pre-line; padding: 16px;}
+@media (max-width: 480px) {
+  .receipt-preview iframe {height: 450px;}
+  .receipt-preview .notice-options button {font-size: 12px;}
+}

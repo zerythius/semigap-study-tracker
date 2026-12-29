@@ -1,3 +1,4 @@
+import { Materials } from "./materials";
 import { useAccount } from "../../providers/account";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -59,84 +60,97 @@ export function Backup({ state }: { state: Ready }) {
     }
   }
   return (
-    <section className="panel">
-      <h2>
-        <Database />
-        Cadangan data
-      </h2>
-      <p>
-        {data.sessions.length} sesi dan {data.schedules.length} jadwal tersimpan
-        {place}. Unduh salinan sebelum mengimpor data.
-      </p>
-      <div className="backup-buttons">
-        <button onClick={() => download(data)}>
-          <Download />
-          Ekspor JSON
-        </button>
-        <input
-          ref={input}
-          hidden
-          type="file"
-          accept=".json,application/json"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void read(file);
-          }}
-        />
-        <button
-          disabled={!!data.activeTimer}
-          onClick={() => input.current?.click()}
-        >
-          <Upload />
-          Impor JSON
-        </button>
-      </div>
-      {data.activeTimer && (
-        <p>Selesaikan atau batalkan timer untuk mengimpor.</p>
-      )}
-      {!pending && error && <p role="alert">{error}</p>}
-      <dialog
-        ref={dialog}
-        aria-labelledby="import-title"
-        onClose={() => {
-          setPending(null);
-          setError("");
-        }}
-      >
-        <h2 id="import-title">Ganti data {place}?</h2>
-        {pending && (
-          <>
-            <p>
-              {pending.name} · {pending.preview.sessions.length} sesi ·{" "}
-              {pending.preview.schedules.length} jadwal ·{" "}
-              {pending.preview.categories.length} kategori
-            </p>
-            <p>
-              Impor akan mengganti {pending.expected.sessions.length} sesi lama,
-              jadwal, kategori, target, dan pengaturan. Tindakan ini tidak bisa
-              diurungkan.
-            </p>
-            {pending.preview.activeTimer && (
-              <p>
-                Cadangan berisi timer. Timer akan dipulihkan dan sesi yang sudah
-                berakhir dapat langsung tercatat.
-              </p>
-            )}
-            <button className="plain" onClick={() => download(data)}>
-              <Download />
-              Unduh data saat ini
-            </button>
-            {error && <p role="alert">{error}</p>}
-            <div className="backup-buttons">
-              <button onClick={() => dialog.current?.close()}>Batal</button>
-              <button className="replace" onClick={replace}>
-                Ganti data
-              </button>
-            </div>
-          </>
+    <>
+      {account &&
+        process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM === "managed" &&
+        process.env.NEXT_PUBLIC_SEMIGAP_R2 === "enabled" && (
+          <Materials
+            key={account.id}
+            profile={account.id}
+            preview={read}
+            timerActive={!!data.activeTimer}
+          />
         )}
-      </dialog>
-    </section>
+      <section className="panel">
+        <h2>
+          <Database />
+          Cadangan data
+        </h2>
+        <p>
+          {data.sessions.length} sesi dan {data.schedules.length} jadwal
+          tersimpan
+          {place}. Unduh salinan sebelum mengimpor data.
+        </p>
+        <div className="backup-buttons">
+          <button onClick={() => download(data)}>
+            <Download />
+            Ekspor JSON
+          </button>
+          <input
+            ref={input}
+            hidden
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void read(file);
+            }}
+          />
+          <button
+            disabled={!!data.activeTimer}
+            onClick={() => input.current?.click()}
+          >
+            <Upload />
+            Impor JSON
+          </button>
+        </div>
+        {data.activeTimer && (
+          <p>Selesaikan atau batalkan timer untuk mengimpor.</p>
+        )}
+        {!pending && error && <p role="alert">{error}</p>}
+        <dialog
+          ref={dialog}
+          aria-labelledby="import-title"
+          onClose={() => {
+            setPending(null);
+            setError("");
+          }}
+        >
+          <h2 id="import-title">Ganti data {place}?</h2>
+          {pending && (
+            <>
+              <p>
+                {pending.name} · {pending.preview.sessions.length} sesi ·{" "}
+                {pending.preview.schedules.length} jadwal ·{" "}
+                {pending.preview.categories.length} kategori
+              </p>
+              <p>
+                Impor akan mengganti {pending.expected.sessions.length} sesi
+                lama, jadwal, kategori, target, dan pengaturan. Tindakan ini
+                tidak bisa diurungkan.
+              </p>
+              {pending.preview.activeTimer && (
+                <p>
+                  Cadangan berisi timer. Timer akan dipulihkan dan sesi yang
+                  sudah berakhir dapat langsung tercatat.
+                </p>
+              )}
+              <button className="plain" onClick={() => download(data)}>
+                <Download />
+                Unduh data saat ini
+              </button>
+              {error && <p role="alert">{error}</p>}
+              <div className="backup-buttons">
+                <button onClick={() => dialog.current?.close()}>Batal</button>
+                <button className="replace" onClick={replace}>
+                  Ganti data
+                </button>
+              </div>
+            </>
+          )}
+        </dialog>
+      </section>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { EmailPanel } from "./email-panel";
 import {
   Cloud,
@@ -42,7 +43,18 @@ function message(error: unknown, mode: Dialog) {
   }
   return "Permintaan gagal. Periksa koneksi dan coba lagi.";
 }
+const ManagedPanel = dynamic(
+  () => import("../../providers/managed").then((m) => m.ManagedPanel),
+  { ssr: false },
+);
 export function AccountPanel({ state }: { state?: Ready }) {
+  return process.env.NEXT_PUBLIC_SEMIGAP_PLATFORM === "managed" ? (
+    <ManagedPanel />
+  ) : (
+    <LegacyPanel state={state} />
+  );
+}
+function LegacyPanel({ state }: { state?: Ready }) {
   const { account, enabled, empty, refresh, warning } = useAccount();
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Dialog>("login");
