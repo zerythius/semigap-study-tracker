@@ -19,12 +19,13 @@ def button(scope, label):
 
 
 def sign_in(page, label, password="local test account"):
-    button(page, label).click()
-    dialog = page.get_by_role("dialog")
-    dialog.get_by_label("Nama pengguna").fill(username)
-    dialog.get_by_label("Kata sandi").fill(password)
+    if label == "Buat akun":
+        button(page, "Daftar").click()
+    entry = page.locator(".entry-card")
+    entry.get_by_label("Nama pengguna").fill(username)
+    entry.get_by_label("Kata sandi").fill(password)
     audit(page)
-    button(dialog, label).click()
+    button(entry, "Masuk ke dashboard" if label == "Masuk" else label).click()
     expect(page.get_by_text("@" + username, exact=True)).to_be_visible()
 
 
@@ -82,6 +83,8 @@ def check_email(desktop, mobile, password):
 
 
 def check(browser):
+    # Account changes trigger a full reload followed by a separate session read.
+    expect.set_options(timeout=20000)
     desktop = browser.new_page(viewport={"width": 1440, "height": 1000})
     health = desktop.request.get(origin + "/api/health")
     assert health.status == 200 and health.json() == {"status": "ok"}
@@ -97,6 +100,20 @@ def check(browser):
     offline = False
     desktop.route("**/api/cloud", lambda route: route.abort() if offline else route.continue_())
     desktop.goto(origin, wait_until="domcontentloaded")
+    expect(desktop.get_by_role("heading", name="Masuk ke Semigap")).to_be_visible()
+    expect(desktop.locator("nav")).to_have_count(0)
+    audit(desktop)
+    desktop.get_by_role("link", name="Coba demo tanpa akun").click()
+    expect(desktop.get_by_role("region", name="Mode demo")).to_be_visible()
+    audit(desktop)
+    desktop.get_by_role("link", name="Keluar demo").click()
+    expect(button(desktop, "Masuk ke dashboard")).to_be_visible()
+    audit(desktop)
+    # Create an existing, device-only log before signing up.
+    offline = True
+    desktop.reload()
+    button(desktop, "Gunakan data lokal tanpa sinkronisasi").click()
+    offline = False
     button(desktop, "Tambah sesi").click()
     desktop.locator('input[name="subject"]').fill("Kalkulus")
     button(desktop, "Simpan sesi").click()
@@ -121,6 +138,10 @@ def check(browser):
     expect(desktop.locator(".goal-info strong")).to_have_text("25 mnt")
     expect(button(desktop, "Salin data lokal")).to_have_count(0)
     mobile.goto(settings, wait_until="domcontentloaded")
+    expect(button(mobile, "Masuk ke dashboard")).to_be_visible()
+    mobile.set_viewport_size({"width": 320, "height": 750})
+    audit(mobile)
+    mobile.set_viewport_size({"width": 390, "height": 844})
     sign_in(mobile, "Masuk")
     expect(mobile.locator(".goal-info strong")).to_have_text("25 mnt")
     audit(mobile)
@@ -154,8 +175,13 @@ def check(browser):
     assert origin + "/api/cloud" not in calls
     button(desktop, "Keluar").click()
     button(dialog, "Keluar").click()
-    expect(button(desktop, "Masuk")).to_be_visible()
+    expect(button(desktop, "Masuk ke dashboard")).to_be_visible()
+    expect(desktop.locator(".goal-info")).to_have_count(0)
+    button(desktop, "Buka data lokal di perangkat ini").click()
     expect(desktop.locator(".goal-info strong")).to_have_text("25 mnt")
+    audit(desktop)
+    desktop.reload()
+    expect(button(desktop, "Masuk ke dashboard")).to_be_visible()
     assert desktop.evaluate("k => localStorage.getItem(k)", key) == local
     mobile.goto(settings, wait_until="domcontentloaded")
     prompt = mobile.get_by_role("dialog")
@@ -169,12 +195,12 @@ def check(browser):
     button(prompt, "Selesai").click()
     expect(mobile.locator("code.recovery-value")).to_have_count(0)
     button(desktop, "Lupa kata sandi?").click()
-    dialog.get_by_label("Nama pengguna").fill(username)
-    dialog.get_by_label("Kode pemulihan").fill(code)
+    desktop.get_by_label("Nama pengguna").fill(username)
+    desktop.get_by_label("Kode pemulihan").fill(code)
     new_password = "changed fixture password"
-    dialog.get_by_label("Kata sandi baru").fill(new_password)
+    desktop.get_by_label("Kata sandi baru").fill(new_password)
     audit(desktop)
-    button(dialog, "Atur ulang kata sandi").click()
+    button(desktop, "Atur ulang kata sandi").click()
     expect(desktop.get_by_text("Kata sandi diperbarui.", exact=False)).to_be_visible()
     button(mobile, "Perbarui").click()
     expect(button(mobile, "Masuk")).to_be_visible()

@@ -28,6 +28,7 @@ import {
   StorageConflict,
 } from "@/storage/local-storage";
 import { useSearchParams } from "next/navigation";
+import { Welcome } from "./welcome";
 import { AccountBoundary, AccountContext } from "./account";
 import { CloudError, type CloudRepository } from "../storage/cloud";
 import { DemoRepository } from "@/storage/demo";
@@ -93,7 +94,9 @@ function ModeBoundary({
       {demo || !enabled ? (
         <Store key={demo ? "demo" : "local"}>{children}</Store>
       ) : (
-        <AccountBoundary>
+        <AccountBoundary
+          signedOut={(openLocal) => <Welcome openLocal={openLocal} />}
+        >
           {(cloud) => <Store cloud={cloud}>{children}</Store>}
         </AccountBoundary>
       )}
