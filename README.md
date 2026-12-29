@@ -6,7 +6,7 @@
 
 An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. Try the public demo without an account. The managed account preview requires sign-in for personal records.
 
-[Release checklist](docs/release-candidate.md) · [Architecture](docs/architecture.md) · [Portfolio and walkthrough](docs/portfolio.md)
+[v2.4.0-rc.1 release checklist](docs/release-candidate.md) · [Architecture](docs/architecture.md) · [Portfolio and walkthrough](docs/portfolio.md)
 
 ![Desktop demo with a UTBK countdown, weekly progress and a 12-week study heatmap](docs/images/dashboard.jpg)
 

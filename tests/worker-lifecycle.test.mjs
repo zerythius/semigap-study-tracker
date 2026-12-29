@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
 import { it, expect, afterEach, vi } from "vitest";
 import { Webhook } from "standardwebhooks";
 import worker, { processJob } from "../cloudflare/lifecycle.mjs";
@@ -103,3 +105,70 @@ it("isolates maintenance credentials from the Vercel branch", () => {
     checkWorker({ ...settings, VERCEL_ENV: "production" }),
   ).toThrow();
 });
+
+it("cleans backups and late attachments only for the deleted owner", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec("CREATE ROLE semigap_preview; CREATE ROLE semigap_jobs;");
+    for (const name of ["001-study", "002-lifecycle", "003-preview-worker"])
+      await db.exec(readFileSync("db/" + name + ".sql", "utf8"));
+    await db.exec(`INSERT INTO study_binding(instance_id,bucket,stage)
+      VALUES ('ins_a','semigap-study-preview','preview')`);
+    const other = crypto.randomUUID();
+    const file = crypto.randomUUID();
+    await db.query(
+      `INSERT INTO study_profiles(id,clerk_id,snapshot)
+       VALUES ($1,'user_Test','{}'),($2,'user_Other','{}')`,
+      [id, other],
+    );
+    await db.query(
+      "INSERT INTO study_files(profile_id,id,slot,name) VALUES ($1,$2,1,'notes.pdf')",
+      [id, file],
+    );
+    const prefix = "profiles/" + id + "/";
+    const retained = "profiles/" + other + "/latest.json";
+    const keys = new Set([
+      prefix + "latest.json",
+      prefix + "automatic.json",
+      prefix + "materials/" + file,
+      retained,
+    ]);
+    const bucket = {
+      async list({ prefix, limit }) {
+        const matches = [...keys].filter((key) => key.startsWith(prefix));
+        return {
+          objects: matches.slice(0, limit).map((key) => ({ key })),
+          truncated: matches.length > limit,
+        };
+      },
+      async delete(batch) {
+        for (const key of batch) keys.delete(key);
+      },
+    };
+    vi.stubGlobal("fetch", async (_, init) => {
+      const { query, params } = JSON.parse(init.body);
+      const { rows } = await db.query(query, params);
+      return Response.json({ rows });
+    });
+    const bindings = { ...env, MATERIALS: bucket };
+    for (let i = 0; i < 2; i++)
+      expect((await worker.fetch(req(), bindings)).status).toBe(204);
+    expect((await db.query("SELECT id FROM study_profiles")).rows).toEqual([{ id: other }]);
+    expect((await db.query("SELECT id FROM study_files")).rows).toHaveLength(0);
+    const queue = async () =>
+      (await db.query("SELECT profile_id, attempts FROM study_deletions")).rows;
+    await worker.scheduled({}, bindings);
+    expect([...keys]).toEqual([retained]);
+    expect(await queue()).toEqual([{ profile_id: id, attempts: 1 }]);
+
+    // An in-flight upload can finish after the first sweep.
+    keys.add(prefix + "materials/" + crypto.randomUUID());
+    await db.exec(`UPDATE study_deletions SET retry_at=now(),
+      requested_at=now()-interval '16 minutes'`);
+    await worker.scheduled({}, bindings);
+    expect([...keys]).toEqual([retained]);
+    expect(await queue()).toEqual([{ profile_id: null, attempts: 2 }]);
+  } finally {
+    await db.close();
+  }
+}, 30000);

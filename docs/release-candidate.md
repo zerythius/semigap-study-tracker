@@ -1,8 +1,8 @@
 # Managed accounts · Release candidate
 
-**Unreleased · 29 December 2026** · [Draft PR #7](https://github.com/zerythius/semigap-study-tracker/pull/7)
+**v2.4.0-rc.1 · 29 December 2026** · [Draft PR #7](https://github.com/zerythius/semigap-study-tracker/pull/7)
 
-The candidate is ready for review in a protected Preview. Production still uses the existing account service. The package version remains 2.3.0, which already identifies the analytics and UTBK work on main. Choose a new version before tagging the managed platform.
+The candidate is ready for review in a protected Preview. Production still uses the existing account service. The package and lockfile use 2.4.0-rc.1. Version 2.3.0 identifies the earlier analytics and UTBK work. This candidate does not switch public traffic or migrate accounts.
 
 ## Choose the right deployment
 
@@ -32,7 +32,13 @@ Existing D1 users and credentials stay in place. New Clerk identities start with
 
 Only the lifecycle Worker needs the jobs connection and webhook signing secret. Keep real email delivery off. Simulating a receipt still writes a real backup when the user saves one.
 
-## Acceptance evidence
+## Candidate checks
+
+The candidate passed 150 Vitest tests and 8 Python tests. The cleanup test verifies that another account keeps its profile and backup across both scheduled sweeps.
+
+Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `python -m pytest -q`, `npm run build` and `npm run build:pages` in the [test environment](../README.md#production-checks). The Worker integration test uses an embedded database and an in-memory bucket to exercise signed deletion, duplicate delivery and late attachments. No live credentials are needed.
+
+## Previous Preview evidence
 
 The [tested application commit](https://github.com/zerythius/semigap-study-tracker/commit/849a12c8f5305357c0f1559bb5b1f78f0d5f0935) passed [GitHub Actions](https://github.com/zerythius/semigap-study-tracker/actions/runs/52309659222). Its [Vercel build](https://vercel.com/zeryth/semigap-study-tracker/AZsZXoqYTpShnM5siM9uPKt87SXV) reached Ready and branch health returned ok.
 
@@ -46,7 +52,7 @@ The [tested application commit](https://github.com/zerythius/semigap-study-track
 - [ ] Verify the stable origin, real-device registration challenge, two-device edits, independent logout and a restore from a private backup. Check that restoring JSON leaves materials intact.
 - [ ] Review retention of the identity digest and the scope of the Worker bucket binding. Confirm separate live resources, alerting, restore drills and an approved production migration plan. Managed production remains blocked in code. Merging this branch alone cannot enable it.
 - [ ] Resolve or record the development-tool exceptions. ESLint 9.39.5 satisfies the current Next plugin peer ranges but is [out of support](https://eslint.org/version-support/). Recheck the ESLint 10 upgrade when the plugins support it. The tested Vercel build also warned about npm's environment setting `cache-dir`.
-- [ ] Choose the release version, review the change log and verify the exact release commit in CI. Keep the preview database, bucket and Clerk instance separate from live resources.
+- [ ] Review the change log and verify the exact stable release commit in CI before tagging. Keep the preview database, bucket and Clerk instance separate from live resources.
 
 ## Pause and recover
 

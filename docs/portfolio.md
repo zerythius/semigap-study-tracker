@@ -14,7 +14,7 @@ I built Semigap to help students balance university coursework with UTBK prepara
 
 - Built an Indonesian study planner with Next.js, TypeScript, Tailwind CSS and Recharts, combining a recoverable focus timer, recurring schedules and interactive study analytics.
 - Implemented version checks to prevent stale saves across devices and verified account deletion through Clerk, Neon and Cloudflare Workers in a private preview.
-- Tested the application with 149 Vitest tests, 8 Python tests and Playwright checks across Chromium, Firefox and WebKit.
+- Tested the application with 150 Vitest tests, 8 Python tests and Playwright checks across Chromium, Firefox and WebKit.
 
 ## 60-second demo
 
