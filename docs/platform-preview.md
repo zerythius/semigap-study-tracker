@@ -15,7 +15,7 @@ Scope all new values to Preview and the branch `feat/managed-platform`. Use Sens
 2. Use a Clerk development application with verified email sign-in. Set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY. Set SITE_URL to the exact stable branch URL with HTTPS and no trailing slash. Allow this origin in Clerk. Only Clerk handles login messages and recovery. The server validates the Clerk session and derives ownership from its user ID.
 3. Leave NEXT_PUBLIC_SEMIGAP_R2 unset for Clerk and Neon alone. This hides materials and disables the file API and receipts. To opt in later, set NEXT_PUBLIC_SEMIGAP_R2 to enabled. Use a private R2 bucket without public access. Give a dedicated S3 credential object read/write access to just that bucket. Set R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
 4. Leave SEMIGAP_RECEIPTS unset for simulation. No Resend key, sender domain or real address is needed. See the receipt modes below.
-5. Set NEXT_PUBLIC_SEMIGAP_PLATFORM to managed, then rebuild. Only the two public selectors and the publishable key belong in public configuration. Remove the selector and redeploy to disable the preview.
+5. Set NEXT_PUBLIC_SEMIGAP_PLATFORM to managed, then rebuild. The public settings for this integration are the platform and R2 selectors, the Clerk publishable key and the optional account lifecycle selector. Follow the [Worker setup and pause procedure](lifecycle.md#private-preview-with-a-dedicated-cloudflare-worker) before changing lifecycle mode. Keep the Worker credentials outside Vercel.
 
 ## Verification and limits
 

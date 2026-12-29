@@ -4,7 +4,9 @@
 
 [Original address](https://semigap-study-tracker.vercel.app) · Browser data stays on the address where it was saved. Export JSON before switching addresses.
 
-An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. No account or database setup required.
+An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. Try the public demo without an account. The managed account preview requires sign-in for personal records.
+
+[Release checklist](docs/release-candidate.md) · [Architecture](docs/architecture.md) · [Portfolio and walkthrough](docs/portfolio.md)
 
 ![Desktop demo with a UTBK countdown, weekly progress and a 12-week study heatmap](docs/images/dashboard.jpg)
 
@@ -51,7 +53,9 @@ Older v2 backups load with an empty schedule. New JSON exports include schedules
 
 See the [managed platform guide](docs/platform-preview.md) for Clerk, Neon, private R2 files, Resend receipts and the separate Cloudflare Pages build. Production deployment remains on Vercel.
 
-## Optional account sync · v2.2
+## Existing production accounts · Worker and D1
+
+These instructions apply to the current username-based service. The private branch uses [Clerk and Neon](docs/platform-preview.md#signed-out-entry).
 
 Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
 
@@ -72,12 +76,12 @@ The public `GET /api/health` endpoint reports `ok`, `local` or `unavailable`. Th
 
 ## Run locally
 
-Use Node.js 24 and npm. The setup selects the web branch if main still contains only the CLI.
+Use Node.js 24 and npm. The commands below check out the candidate and start the local tracker without provider credentials.
 
 ```sh
 git clone https://github.com/zerythius/semigap-study-tracker.git
 cd semigap-study-tracker
-test -f package.json || git switch feat/web-v2
+git switch feat/managed-platform
 npm ci
 npm run dev
 ```
@@ -95,7 +99,9 @@ flowchart TD
   C --> D["src/storage · StudyRepository"]
   D --> E["Browser localStorage"]
   D --> F["src/domain · Zod validation and types"]
-  D --> G["CloudRepository"] --> H["Next.js API"] --> I["Worker"] --> J["D1"]
+  D --> G["CloudRepository"] --> H["Next.js API"]
+  H --> I["Production Worker"] --> J["D1"]
+  H --> L["Preview Clerk verification"] --> M["Neon"]
   D --> K["In-memory demo"]
 ```
 
