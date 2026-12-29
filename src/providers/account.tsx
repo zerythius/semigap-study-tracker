@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { storageKey } from "../storage/local-storage";
 import type { Account } from "../domain/cloud";
 import { CloudRepository, request } from "../storage/cloud";
 import type { CloudRequest } from "../domain/cloud";
@@ -42,9 +43,13 @@ export async function changeAccount(
 
 export function AccountBoundary({
   children,
+  signedOut,
 }: {
+  signedOut: (openLocal?: () => void) => ReactNode;
   children: (repo: CloudRepository | null) => ReactNode;
 }) {
+  const [local, setLocal] = useState(false);
+  const [hasRecords, setHasRecords] = useState(false);
   const [repo, setRepo] = useState<CloudRepository | null | "error">();
   useEffect(() => {
     let alive = true;
@@ -55,7 +60,15 @@ export function AccountBoundary({
     if (channel) channel.onmessage = () => window.location.reload();
     void CloudRepository.connect().then(
       (result) => {
-        if (alive) setRepo(result);
+        if (!alive) return;
+        if (!result) {
+          try {
+            setHasRecords(localStorage.getItem(storageKey) !== null);
+          } catch {
+            // Storage may be blocked. Account access still works.
+          }
+        }
+        setRepo(result);
       },
       () => {
         if (alive) setRepo("error");
@@ -67,9 +80,12 @@ export function AccountBoundary({
     };
   }, []);
   useEffect(() => {
-    if (repo !== undefined && repo !== "error")
+    if (local || (repo && repo !== "error"))
       document.getElementById("content")?.focus({ preventScroll: true });
-  }, [repo]);
+  }, [repo, local]);
+  if (local) return children(null);
+  if (repo === null)
+    return signedOut(hasRecords ? () => setLocal(true) : undefined);
   if (repo === undefined)
     return <main role="status">Memuat data belajar…</main>;
   if (repo === "error")
@@ -81,7 +97,7 @@ export function AccountBoundary({
           Coba lagi
         </button>
         <p>
-          <button onClick={() => setRepo(null)}>
+          <button onClick={() => setLocal(true)}>
             Gunakan data lokal tanpa sinkronisasi
           </button>
         </p>

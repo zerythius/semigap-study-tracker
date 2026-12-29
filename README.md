@@ -1,8 +1,8 @@
 # Semigap Study Tracker
 
-[Try the interactive demo](https://semigap-study-tracker.vercel.app/?demo=1) · [Open your own tracker](https://semigap-study-tracker.vercel.app)
+[Try the interactive demo](https://semigap.vercel.app/?demo=1) · [Open your own tracker](https://semigap.vercel.app)
 
-An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. No account or database setup required.
+An Indonesian-language study planner for students balancing university coursework with UTBK preparation. Start a focus session, log a topic, then see how much time is left in your weekly goal. Sign in or choose **Daftar** to create a Semigap account. Try the demo without an account.
 
 ![Desktop demo with a UTBK countdown, weekly progress and a 12-week study heatmap](docs/images/dashboard.jpg)
 
@@ -45,9 +45,11 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 
 Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
 
-## Optional account sync · v2.2
+## Public beta · v2.4.0-beta.1
 
-Use **Pengaturan → Buat akun** on a deployment with cloud sync enabled. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
+A signed-out visit opens the login form. A valid session opens the requested dashboard page. After logout, the form returns. If this browser has a local log, choose **Buka data lokal di perangkat ini** to use it for this visit. These records stay on this browser. The public beta uses the existing Worker and D1. Clerk accounts created in the private preview are separate.
+
+On the public beta, select **Daftar → Buat akun**. Existing users can sign in with their Semigap username and password. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
 
 - **Lupa kata sandi?** accepts your username, recovery code and a new password. Codes expire after 365 days or upon replacement. Reset signs out every device. Sign in again and generate a new code. Keep this offline code even if you also verify a recovery email.
 - **Verifikasi email** is optional and only appears when delivery is enabled. Enter your current password, then confirm the 12-character code in the same signed-in browser within 15 minutes. A new address replaces the old one only after confirmation. Choose **Lepas email** to remove it.

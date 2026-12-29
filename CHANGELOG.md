@@ -1,5 +1,11 @@
 # Release notes
 
+## v2.4.0-beta.1 · Public sign-in
+
+- Show sign-in, registration and offline account recovery before opening a synced dashboard. Return to the sign-in page on logout.
+- Keep the public demo accessible without credentials and preserve explicit access to existing local records.
+- Use the current Semigap accounts on Worker and D1. Managed accounts remain in private preview.
+
 ## v2.3.0 · Study analytics and UTBK countdown
 
 - Count down to the first day of UTBK-SNBT 2027 or select a personal exam date. Keep the preference in backups and optional account sync.

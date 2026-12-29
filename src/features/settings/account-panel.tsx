@@ -42,7 +42,13 @@ function message(error: unknown, mode: Dialog) {
   }
   return "Permintaan gagal. Periksa koneksi dan coba lagi.";
 }
-export function AccountPanel({ state }: { state?: Ready }) {
+export function AccountPanel({
+  state,
+  entry = false,
+}: {
+  state?: Ready;
+  entry?: boolean;
+}) {
   const { account, enabled, empty, refresh, warning } = useAccount();
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Dialog>("login");
@@ -55,7 +61,7 @@ export function AccountPanel({ state }: { state?: Ready }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
-  if (!enabled) return null;
+  if (!enabled && !entry) return null;
   async function show(next: Dialog) {
     setError("");
     setNotice("");
@@ -144,12 +150,86 @@ export function AccountPanel({ state }: { state?: Ready }) {
           );
         await changeAccount(input.data);
       }
+      if (entry && mode === "reset") setMode("login");
       ref.current?.close();
     } catch (e) {
       setError(message(e, mode));
     } finally {
       setBusy(false);
     }
+  }
+  if (entry) {
+    const signup = mode === "register";
+    const reset = mode === "reset";
+    function switchTo(next: "login" | "register" | "reset") {
+      setMode(next);
+      setError("");
+      setNotice("");
+    }
+    return (
+      <section className="entry-card" aria-labelledby="entry-title">
+        <h1 id="entry-title">
+          {reset
+            ? "Pulihkan akun"
+            : signup
+              ? "Buat akun Semigap"
+              : "Masuk ke Semigap"}
+        </h1>
+        <p>
+          {reset
+            ? "Gunakan kode pemulihan yang kamu simpan. Perangkat lain akan keluar."
+            : signup
+              ? "Buat kode pemulihan di Pengaturan setelah mendaftar."
+              : "Lanjutkan belajar dari perangkat mana pun."}
+        </p>
+        <div className="entry-tabs">
+          <button
+            disabled={busy}
+            aria-pressed={!signup}
+            onClick={() => switchTo("login")}
+          >
+            Masuk
+          </button>
+          <button
+            disabled={busy}
+            aria-pressed={signup}
+            onClick={() => switchTo("register")}
+          >
+            Daftar
+          </button>
+        </div>
+        <form
+          key={mode}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) void submit(new FormData(e.currentTarget));
+          }}
+        >
+          <AccountFields mode={mode} />
+          {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
+          <button className="entry-submit" disabled={busy} type="submit">
+            {busy
+              ? "Memproses…"
+              : mode === "login"
+                ? "Masuk ke dashboard"
+                : titles[mode]}
+          </button>
+        </form>
+        {mode === "login" && (
+          <>
+            <button
+              className="entry-reset"
+              disabled={busy}
+              onClick={() => switchTo("reset")}
+            >
+              Lupa kata sandi?
+            </button>
+            <EmailPanel />
+          </>
+        )}
+      </section>
+    );
   }
   return (
     <section className="panel account-panel" aria-label="Akun dan sinkronisasi">
@@ -290,7 +370,7 @@ export function AccountPanel({ state }: { state?: Ready }) {
             ) : mode === "logout" ? (
               <p>
                 Keluar dari @{account?.username} di browser ini dan kembali ke
-                data lokal?
+                halaman masuk?
               </p>
             ) : (
               <>
@@ -312,53 +392,7 @@ export function AccountPanel({ state }: { state?: Ready }) {
                     "Data lokal tetap di perangkat ini sampai kamu memilih untuk menyalinnya."
                   )}
                 </p>
-                {mode !== "rotate" && (
-                  <label>
-                    {mode === "delete"
-                      ? "Ketik nama pengguna tanpa @"
-                      : "Nama pengguna"}
-                    <input
-                      autoComplete={mode === "delete" ? "off" : "username"}
-                      name="username"
-                      required
-                      minLength={3}
-                      maxLength={32}
-                      autoCapitalize="none"
-                      spellCheck={false}
-                    />
-                  </label>
-                )}
-                {mode === "register" && (
-                  <small>3–32 huruf Latin, angka, atau garis bawah.</small>
-                )}
-                {mode === "reset" && (
-                  <label>
-                    Kode pemulihan
-                    <input
-                      type="password"
-                      autoComplete="off"
-                      name="code"
-                      required
-                      maxLength={48}
-                    />
-                  </label>
-                )}
-                <label>
-                  {mode === "reset" ? "Kata sandi baru" : "Kata sandi"}
-                  <input
-                    type="password"
-                    autoComplete={
-                      mode === "register" || mode === "reset"
-                        ? "new-password"
-                        : "current-password"
-                    }
-                    name="password"
-                    required
-                    minLength={12}
-                    maxLength={128}
-                  />
-                </label>
-                <small>12–128 karakter.</small>
+                <AccountFields mode={mode} />
               </>
             )}
             {open && error && <p role="alert">{error}</p>}
@@ -382,5 +416,57 @@ export function AccountPanel({ state }: { state?: Ready }) {
         )}
       </dialog>
     </section>
+  );
+}
+
+function AccountFields({ mode }: { mode: Dialog }) {
+  return (
+    <>
+      {mode !== "rotate" && (
+        <label>
+          {mode === "delete" ? "Ketik nama pengguna tanpa @" : "Nama pengguna"}
+          <input
+            autoComplete={mode === "delete" ? "off" : "username"}
+            name="username"
+            required
+            minLength={3}
+            maxLength={32}
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </label>
+      )}
+      {mode === "register" && (
+        <small>3–32 huruf Latin, angka, atau garis bawah.</small>
+      )}
+      {mode === "reset" && (
+        <label>
+          Kode pemulihan
+          <input
+            type="password"
+            autoComplete="off"
+            name="code"
+            required
+            maxLength={48}
+          />
+        </label>
+      )}
+      <label>
+        {mode === "reset" ? "Kata sandi baru" : "Kata sandi"}
+        <input
+          type="password"
+          autoComplete={
+            mode === "register" || mode === "reset"
+              ? "new-password"
+              : "current-password"
+          }
+          name="password"
+          required
+          minLength={12}
+          maxLength={128}
+        />
+      </label>
+      <small>12–128 karakter.</small>
+    </>
   );
 }
