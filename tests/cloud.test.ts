@@ -54,6 +54,20 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
+test("accepts 8–128 character passwords and rejects adjacent lengths", async () => {
+  for (const length of [7, 129]) {
+    for (const command of [signup, login]) {
+      const response = await send({ ...command, password: "a".repeat(length) });
+      expect(response.status).toBe(400);
+    }
+  }
+  for (const length of [8, 128]) {
+    const fields = { username: "student_" + length, password: "a".repeat(length) };
+    await auth({ ...signup, ...fields });
+    await auth({ ...login, ...fields });
+  }
+});
+
 test("validates origin, payload, size, service key and configuration", async () => {
   expect((await send(read, "", "https://different.example")).status).toBe(403);
   expect((await send({ ...signup, password: "short" })).status).toBe(400);

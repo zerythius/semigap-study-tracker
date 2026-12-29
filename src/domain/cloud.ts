@@ -6,7 +6,11 @@ export const username = z
   .trim()
   .regex(/^[a-zA-Z0-9_]{3,32}$/)
   .toLowerCase();
-const password = z.string().min(12).max(128);
+export const passwordLimits = { minLength: 8, maxLength: 128 } as const;
+const password = z
+  .string()
+  .min(passwordLimits.minLength)
+  .max(passwordLimits.maxLength);
 export const recoveryCode = z
   .string()
   .max(48)

@@ -8,7 +8,12 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { changeAccount, useAccount } from "../../providers/account";
-import { credentials, recovery, recoveryCode } from "../../domain/cloud";
+import {
+  credentials,
+  passwordLimits,
+  recovery,
+  recoveryCode,
+} from "../../domain/cloud";
 import type { StudyData } from "../../domain/study";
 import type { Ready } from "../../providers/study-provider";
 import { LocalStorageRepository } from "../../storage/local-storage";
@@ -146,7 +151,7 @@ export function AccountPanel({
         });
         if (!input.success)
           return setError(
-            "Gunakan 3–32 huruf Latin, angka, atau garis bawah untuk nama dan 12–128 karakter untuk kata sandi.",
+            `Gunakan 3–32 huruf Latin, angka, atau garis bawah untuk nama dan ${passwordLimits.minLength}–${passwordLimits.maxLength} karakter untuk kata sandi.`,
           );
         await changeAccount(input.data);
       }
@@ -462,11 +467,12 @@ function AccountFields({ mode }: { mode: Dialog }) {
           }
           name="password"
           required
-          minLength={12}
-          maxLength={128}
+          {...passwordLimits}
         />
       </label>
-      <small>12–128 karakter.</small>
+      <small>
+        {passwordLimits.minLength}–{passwordLimits.maxLength} karakter.
+      </small>
     </>
   );
 }
