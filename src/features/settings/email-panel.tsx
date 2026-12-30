@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { emailRequest, emailAddress, type Account } from "../../domain/cloud";
+import {
+  emailRequest,
+  emailAddress,
+  passwordLimits,
+  type Account,
+} from "../../domain/cloud";
 import { request, CloudError } from "../../storage/cloud";
 
 const infoSchema = z.object({
@@ -226,13 +231,12 @@ export function EmailPanel({ account }: { account?: Account }) {
                   type="password"
                   name="password"
                   required
-                  minLength={12}
-                  maxLength={128}
+                  {...passwordLimits}
                   autoComplete={reset ? "new-password" : "current-password"}
                 />
                 <small>
                   {reset
-                    ? "12–128 karakter. Semua perangkat akan keluar."
+                    ? `${passwordLimits.minLength}–${passwordLimits.maxLength} karakter. Semua perangkat akan keluar.`
                     : "Konfirmasi kata sandi untuk melanjutkan."}
                 </small>
               </label>

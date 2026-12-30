@@ -18,12 +18,15 @@ def button(scope, label):
     return scope.get_by_role("button", name=label, exact=True)
 
 
-def sign_in(page, label, password="local test account"):
+def sign_in(page, label, password="Test!234"):
     if label == "Buat akun":
         button(page, "Daftar").click()
     entry = page.locator(".entry-card")
     entry.get_by_label("Nama pengguna").fill(username)
-    entry.get_by_label("Kata sandi").fill(password)
+    field = entry.get_by_label("Kata sandi")
+    expect(field).to_have_attribute("minlength", "8")
+    expect(field).to_have_attribute("maxlength", "128")
+    field.fill(password)
     audit(page)
     button(entry, "Masuk ke dashboard" if label == "Masuk" else label).click()
     expect(page.get_by_text("@" + username, exact=True)).to_be_visible()
@@ -65,7 +68,7 @@ def check_email(desktop, mobile, password):
     prompt.get_by_label("Alamat email").fill(address)
     button(prompt, "Kirim kode").click()
     prompt.get_by_label("Kode email").fill(inbox(mobile, address, "Atur ulang"))
-    password = "recovered through fixture"
+    password = "Mail!234"
     prompt.get_by_label("Kata sandi baru").fill(password)
     audit(mobile)
     button(prompt, "Simpan kata sandi").click()
@@ -186,7 +189,7 @@ def check(browser):
     mobile.goto(settings, wait_until="domcontentloaded")
     prompt = mobile.get_by_role("dialog")
     button(mobile, "Buat kode pemulihan").click()
-    prompt.get_by_label("Kata sandi").fill("local test account")
+    prompt.get_by_label("Kata sandi").fill("Test!234")
     audit(mobile)
     button(prompt, "Buat kode pemulihan").click()
     code = prompt.locator("code").inner_text()
@@ -197,7 +200,7 @@ def check(browser):
     button(desktop, "Lupa kata sandi?").click()
     desktop.get_by_label("Nama pengguna").fill(username)
     desktop.get_by_label("Kode pemulihan").fill(code)
-    new_password = "changed fixture password"
+    new_password = "Next!234"
     desktop.get_by_label("Kata sandi baru").fill(new_password)
     audit(desktop)
     button(desktop, "Atur ulang kata sandi").click()
