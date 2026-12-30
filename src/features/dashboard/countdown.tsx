@@ -115,12 +115,7 @@ export function Countdown({
                 name="exam"
                 defaultValue={expected.settings.utbk2027Date ?? ""}
               >
-                <option value="">Hari pertama (otomatis)</option>
-                {dates.map((d) => (
-                  <option key={d} value={d}>
-                    {fmt.format(new Date(d))}
-                  </option>
-                ))}
+                <ExamOptions />
               </select>
             </label>
             {error && <div role="alert">{error}</div>}
@@ -141,5 +136,18 @@ export function Countdown({
         </dialog>
       )}
     </section>
+  );
+}
+
+export function ExamOptions() {
+  return (
+    <>
+      <option value="">Hari pertama (otomatis)</option>
+      {dates.map((d) => (
+        <option key={d} value={d}>
+          {fmt.format(new Date(d))}
+        </option>
+      ))}
+    </>
   );
 }

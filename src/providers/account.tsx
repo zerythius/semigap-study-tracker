@@ -26,18 +26,22 @@ export const AccountContext = createContext<Status>({
 export const useAccount = () => useContext(AccountContext);
 
 const channelName = "semigap:account";
+// A second BroadcastChannel in the same document receives our own messages.
+// Keep registration on screen until its one-time code has been acknowledged.
+const sender = typeof window === "undefined" ? null : crypto.randomUUID();
 export async function changeAccount(
   command: Extract<
     CloudRequest,
     { action: "login" | "register" | "logout" | "delete" }
   >,
 ) {
-  await request(command);
+  const result = await request(command);
   if (typeof BroadcastChannel === "function") {
     const channel = new BroadcastChannel(channelName);
-    channel.postMessage("changed");
+    channel.postMessage({ sender });
     channel.close();
   }
+  if (command.action === "register") return result;
   window.location.reload();
 }
 
@@ -57,7 +61,10 @@ export function AccountBoundary({
       typeof BroadcastChannel === "function"
         ? new BroadcastChannel(channelName)
         : null;
-    if (channel) channel.onmessage = () => window.location.reload();
+    if (channel)
+      channel.onmessage = (event) => {
+        if (event.data?.sender !== sender) window.location.reload();
+      };
     void CloudRepository.connect().then(
       (result) => {
         if (!alive) return;

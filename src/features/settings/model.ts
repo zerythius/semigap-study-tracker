@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   categoryKey,
+  displayName,
   examDate,
   studySchema,
   type StudyData,
@@ -19,6 +20,7 @@ export type Preferences = Pick<
   | "soundEnabled"
 >;
 export type SettingsAction = { kind: "settings"; expected: StudyData } & (
+  | { action: "name"; name: string }
   | { action: "exam"; date?: string }
   | { action: "goal"; minutes: number; repeat: boolean; week: string }
   | { action: "preferences"; values: Preferences }
@@ -78,6 +80,12 @@ export function configure(
     return { ...data, categories };
   }
   if (expected.settings !== data.settings) conflict();
+  if (cmd.action === "name") {
+    const name = displayName.safeParse(cmd.name);
+    if (!name.success)
+      throw new SettingsError("Isi nama panggilan dengan 1–40 karakter.");
+    return { ...data, settings: { ...data.settings, displayName: name.data } };
+  }
   if (cmd.action === "exam") {
     const result = examDate.optional().safeParse(cmd.date);
     if (!result.success)

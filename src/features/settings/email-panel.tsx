@@ -1,3 +1,4 @@
+import { PasswordInput } from "./credential-fields";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import {
@@ -225,13 +226,10 @@ export function EmailPanel({ account }: { account?: Account }) {
               </>
             )}
             {(reset ? !!sent : !sent) && (
-              <label>
-                {reset ? "Kata sandi baru" : "Kata sandi saat ini"}
-                <input
-                  type="password"
+              <div>
+                <PasswordInput
+                  label={reset ? "Kata sandi baru" : "Kata sandi saat ini"}
                   name="password"
-                  required
-                  {...passwordLimits}
                   autoComplete={reset ? "new-password" : "current-password"}
                 />
                 <small>
@@ -239,7 +237,7 @@ export function EmailPanel({ account }: { account?: Account }) {
                     ? `${passwordLimits.minLength}–${passwordLimits.maxLength} karakter. Semua perangkat akan keluar.`
                     : "Konfirmasi kata sandi untuk melanjutkan."}
                 </small>
-              </label>
+              </div>
             )}
             {error && <p role="alert">{error}</p>}
             <div className="backup-buttons">

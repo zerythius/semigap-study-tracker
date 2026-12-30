@@ -1,7 +1,8 @@
 "use client";
 
 import { useAccount } from "@/providers/account";
-import { studyPath, useDemo } from "@/providers/study-provider";
+import { initials } from "@/features/settings/profile";
+import { studyPath, useDemo, useStudy } from "@/providers/study-provider";
 import { Reminders } from "@/features/schedule/reminders";
 import { TimerIndicator } from "@/features/timer/controller";
 import { usePathname } from "next/navigation";
@@ -33,6 +34,11 @@ const routes = [
 export function Shell({ children }: { children: ReactNode }) {
   const { account, warning } = useAccount();
   const demo = useDemo();
+  const state = useStudy();
+  const display =
+    account &&
+    ((state.status === "ready" && state.data.settings.displayName) ||
+      account.username);
   const path = usePathname();
   const [compact, setCompact] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -89,7 +95,18 @@ export function Shell({ children }: { children: ReactNode }) {
             <PanelLeft size={19} />
           </button>
           <span className="mobile-brand">Semigap</span>
-          <span className="crumb">Study Tracker</span>
+          <span className="crumb">
+            {display ? (
+              <span className="identity">
+                <span className="initials" aria-hidden>
+                  {initials(display)}
+                </span>
+                <span>{display}</span>
+              </span>
+            ) : (
+              "Study Tracker"
+            )}
+          </span>
           <TimerIndicator />
           <button
             aria-label="Tentang statistik"
@@ -140,10 +157,10 @@ export function Shell({ children }: { children: ReactNode }) {
             berganti.
           </p>
           <p>
-            Kalender menandai setiap hari yang memiliki sesi. Warna makin
-            terang pada 30 menit, 1 jam, dan 2 jam. Tren bulanan mencakup
-            bulan berjalan sampai hari ini. Pilih kotak atau batang grafik
-            dengan sentuhan atau tombol panah untuk melihat rinciannya.
+            Kalender menandai setiap hari yang memiliki sesi. Warna makin terang
+            pada 30 menit, 1 jam, dan 2 jam. Tren bulanan mencakup bulan
+            berjalan sampai hari ini. Pilih kotak atau batang grafik dengan
+            sentuhan atau tombol panah untuk melihat rinciannya.
           </p>
         </form>
       </dialog>

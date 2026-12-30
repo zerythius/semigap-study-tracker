@@ -45,12 +45,15 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 
 Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
 
-## Public beta · v2.4.0-beta.1
+## Accounts · v2.4.0-beta.2
 
 A signed-out visit opens the login form. A valid session opens the requested dashboard page. After logout, the form returns. If this browser has a local log, choose **Buka data lokal di perangkat ini** to use it for this visit. These records stay on this browser. The public beta uses the existing Worker and D1. Clerk accounts created in the private preview are separate.
 
-On the public beta, select **Daftar → Buat akun**. Existing users can sign in with their Semigap username and password. Choose a username and save the password in a password manager. Select **Buat kode pemulihan**, re-enter your password and store the one-time code privately. Sign in on a second device with the same username and password.
+On the public beta, select **Daftar → Buat akun**. Existing users can sign in with their Semigap username and password. Choose a username and save the password in a password manager. Store the recovery code shown after registration in a password manager. If issuance fails or you lose the code, use **Pengaturan → Buat kode pemulihan** while signed in. Generating another code invalidates the previous one. Sign in on a second device with the same username and password.
 
+- The form checks username format as you type. The server checks availability when you submit. The strength indicator runs locally and provides a rough estimate. Passwords still require 8–128 characters.
+- Set a nickname, weekly hours and UTBK date together or choose **Lewati**. To copy an existing device log, skip setup and copy it before editing the account. Edit your nickname in **Pengaturan → Ubah nama**. Your username remains unchanged.
+- Nicknames are optional in v2 snapshots and travel in sync and JSON exports. Update older clients before using this field. Older strict validators can reject newer backups. Recovery codes and passwords are excluded.
 - **Lupa kata sandi?** accepts your username, recovery code and a new password. Codes expire after 365 days or upon replacement. Reset signs out every device. Sign in again and generate a new code. Keep this offline code even if you also verify a recovery email.
 - **Verifikasi email** is optional and only appears when delivery is enabled. Enter your current password, then confirm the 12-character code in the same signed-in browser within 15 minutes. A new address replaces the old one only after confirmation. Choose **Lepas email** to remove it.
 - **Pulihkan lewat email** requests a code for your username and verified address. Use the most recent code and choose a new password. Reset revokes all sessions, email codes and the offline recovery code. Sign in again and generate a fresh offline code. Without a working recovery method there is no reset.
