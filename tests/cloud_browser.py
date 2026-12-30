@@ -167,6 +167,8 @@ def check(browser):
     audit(desktop)
     desktop.get_by_role("link", name="Coba demo tanpa akun").click()
     expect(desktop.get_by_role("region", name="Mode demo")).to_be_visible()
+    # The demo banner renders before its study data is ready.
+    expect(desktop.locator("main h1")).to_be_visible()
     audit(desktop)
     desktop.get_by_role("link", name="Keluar demo").click()
     expect(button(desktop, "Masuk ke dashboard")).to_be_visible()
