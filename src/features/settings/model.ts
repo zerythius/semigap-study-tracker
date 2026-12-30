@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  avatarColor,
   categoryKey,
   displayName,
   examDate,
@@ -20,7 +21,7 @@ export type Preferences = Pick<
   | "soundEnabled"
 >;
 export type SettingsAction = { kind: "settings"; expected: StudyData } & (
-  | { action: "name"; name: string }
+  | { action: "name"; name: string; color?: string }
   | { action: "exam"; date?: string }
   | { action: "goal"; minutes: number; repeat: boolean; week: string }
   | { action: "preferences"; values: Preferences }
@@ -84,7 +85,13 @@ export function configure(
     const name = displayName.safeParse(cmd.name);
     if (!name.success)
       throw new SettingsError("Isi nama panggilan dengan 1–40 karakter.");
-    return { ...data, settings: { ...data.settings, displayName: name.data } };
+    const settings = { ...data.settings, displayName: name.data };
+    if (cmd.color !== undefined) {
+      const color = avatarColor.safeParse(cmd.color);
+      if (!color.success) throw new SettingsError("Pilih warna avatar.");
+      settings.avatarColor = color.data;
+    }
+    return { ...data, settings };
   }
   if (cmd.action === "exam") {
     const result = examDate.optional().safeParse(cmd.date);

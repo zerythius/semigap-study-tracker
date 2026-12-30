@@ -11,6 +11,8 @@ import {
   Clock3,
 } from "lucide-react";
 import type { Ready } from "@/providers/study-provider";
+import { useAccount } from "@/providers/account";
+import { greeting, dailyPlan } from "./personalization";
 import { Countdown } from "./countdown";
 import { Analytics } from "./analytics";
 import "./dashboard.css";
@@ -69,6 +71,11 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
     [data, today, range],
   );
   const { week, target, month, streak, count } = stats;
+  const { account } = useAccount();
+  const name = demo
+    ? undefined
+    : (data.settings.displayName ?? account?.username);
+  const plan = dailyPlan(today, stats);
   const date = new Date(today).toLocaleDateString("id-ID", {
     timeZone: "UTC",
     day: "numeric",
@@ -77,8 +84,11 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
   });
   return (
     <>
-      <div className="heading">
-        <h1>Ringkasan</h1>
+      <div className="heading dashboard-heading">
+        <div className="salutation">
+          <h1>{greeting(now, data.settings.timezone, name)}</h1>
+          <p>{plan.message}</p>
+        </div>
         <span className="dash-date">
           <CalendarDays size={17} />
           {date}
@@ -109,6 +119,24 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
               <b>{Math.floor((week * 100) / target)}%</b>
             </div>
           </div>
+          <Link
+            href={studyPath(
+              plan.remaining >= 1440 ? "/settings" : "/focus",
+              demo,
+            )}
+            className="daily-plan"
+          >
+            <Play size={15} aria-hidden />
+            {week >= target
+              ? "Mulai sesi tambahan"
+              : !plan.remaining
+                ? "Porsi hari ini terpenuhi · Fokus lagi"
+                : plan.remaining >= 1440
+                  ? "Tinjau kembali target mingguan"
+                  : "Saran hari ini · " +
+                    duration(plan.remaining * 60) +
+                    " lagi"}
+          </Link>
         </section>
         <Countdown data={data} commit={commit} today={today} />
       </div>

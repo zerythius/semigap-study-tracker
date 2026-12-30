@@ -20,7 +20,7 @@
       transparent 21px
     ),
     linear-gradient(115deg, #211d30, #191822);
-  border-color: #433758;
+  border-color: #5e4984;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -69,7 +69,11 @@
   font-weight: 600;
   color: #faf8ff;
   letter-spacing: -0.045em;
-  font-size: 48px;
+  font-size: clamp(54px, 5vw, 76px);
+}
+.exam-count strong {
+  color: #e1ceff;
+  line-height: 1;
 }
 .exam-count b {
   font-size: 26px;
@@ -234,7 +238,7 @@
     grid-area: 1/2/3/3;
   }
   .exam-count strong {
-    font-size: 38px;
+    font-size: 44px;
   }
   .exam-edit {
     top: 50%;
@@ -284,7 +288,7 @@
     font-size: 16px;
   }
   .exam-count strong {
-    font-size: 32px;
+    font-size: 40px;
   }
   .exam-date {
     font-size: 13px;
@@ -341,5 +345,80 @@
 @container (max-width: 287px) {
   .by-hour {
     grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+.dashboard-heading {
+  gap: 12px;
+}
+.salutation {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.salutation h1 {
+  line-height: 1.2;
+}
+.salutation p {
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.dashboard-heading > :is(button, .dash-date) {
+  flex: none;
+}
+.daily-plan {
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  min-height: 44px;
+  background: #101f19ed;
+  color: #dcffb7;
+  border: 1px solid #52784e;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 580;
+}
+.daily-plan svg {
+  flex: none;
+  fill: currentColor;
+}
+.daily-plan:hover {
+  background: #263f26;
+  border-color: var(--color-accent);
+}
+@media (max-width: 900px) {
+  .dashboard-heading .dash-date {
+    display: none;
+  }
+}
+@media (max-width: 610px) {
+  .dashboard-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    row-gap: 2px;
+  }
+  .salutation {
+    display: contents;
+  }
+  .salutation h1 {
+    font-size: clamp(20px, 5.5vw, 26px);
+    overflow-wrap: anywhere;
+  }
+  .salutation p {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+  .dashboard-heading > button {
+    grid-area: 1 / 2;
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .daily-plan {
+    margin-top: 14px;
+    font-size: 13px;
+    padding: 8px 10px;
   }
 }

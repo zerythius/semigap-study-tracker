@@ -98,7 +98,15 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="crumb">
             {display ? (
               <span className="identity">
-                <span className="initials" aria-hidden>
+                <span
+                  className="initials"
+                  data-color={
+                    state.status === "ready"
+                      ? state.data.settings.avatarColor
+                      : undefined
+                  }
+                  aria-hidden
+                >
                   {initials(display)}
                 </span>
                 <span>{display}</span>
