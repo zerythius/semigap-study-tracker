@@ -44,9 +44,11 @@ const timer = z.strictObject({
 export const utbk2027 = { start: "2027-04-20", end: "2027-04-29" };
 export const examDate = studyDate.refine(date => date >= utbk2027.start && date <= utbk2027.end);
 
+export const avatarColor = z.enum(["Hijau", "Biru", "Ungu", "Jingga"]);
 export const displayName = label.max(40);
 const settings = z.strictObject({
   displayName: displayName.optional(),
+  avatarColor: avatarColor.optional(),
   utbk2027Date: examDate.optional(),
   theme: z.enum(["dark", "light", "system"]),
   timezone: label.refine(timeZone => {

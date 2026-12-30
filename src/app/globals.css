@@ -195,7 +195,7 @@ dialog {
   margin: 24px 0;
   padding: 32px 36px;
   background:
-    linear-gradient(90deg, #122a22 max(38%, 100% - 620px), transparent 72%),
+    linear-gradient(90deg, #122a22 max(38%, 100% - 620px), #122a229e 58%, transparent 82%),
     url(/ridge.svg) right center / auto 100% no-repeat,
     #122a22;
   border-color: #31443a;
@@ -489,7 +489,7 @@ main > h1 {
       right center;
     background-image:
       linear-gradient(0deg, #102a21 4%, #102a21eb 23%, transparent 57%),
-      linear-gradient(90deg, #102a21 12%, transparent 66%), url(/ridge.svg);
+      linear-gradient(90deg, #102a21 12%, #102a21aa 56%, transparent 90%), url(/ridge.svg);
   }
   .hero h2 {
     font-size: 14px;
@@ -533,7 +533,7 @@ main > h1 {
   .hero {
     background-image:
       linear-gradient(0deg, #102a21 4%, #102a21eb 23%, transparent 57%),
-      linear-gradient(90deg, #102a21 0%, #102a21cf 46%, transparent 62%),
+      linear-gradient(90deg, #102a21 0%, #102a21c9 46%, #102a21a8 79%, transparent 100%),
       url(/ridge.svg);
     background-position:
       center,

@@ -1,5 +1,10 @@
 # Release notes
 
+## v2.4.0-beta.3 · Dashboard personalization
+
+- Personalize greetings, avatar colors and streak guidance.
+- Show the remaining daily study suggestion and highlight the UTBK countdown.
+
 ## v2.4.0-beta.2 · Authentication and onboarding
 
 - Check username format and confirm passwords during registration. Add password visibility controls and local strength feedback.

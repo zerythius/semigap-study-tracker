@@ -45,7 +45,9 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 
 Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
 
-## Accounts · v2.4.0-beta.2
+## Accounts · v2.4.0-beta.3
+
+The dashboard greets you in your study time zone. Daily guidance splits the remaining weekly target at the start of each day across the days left, then deducts today’s sessions and rounds up to whole minutes. Adjust your nickname and avatar color under **Pengaturan → Ubah profil**.
 
 A signed-out visit opens the login form. A valid session opens the requested dashboard page. After logout, the form returns. If this browser has a local log, choose **Buka data lokal di perangkat ini** to use it for this visit. These records stay on this browser. The public beta uses the existing Worker and D1. Clerk accounts created in the private preview are separate.
 
