@@ -94,7 +94,7 @@ main.auth-screen {
     color 0.18s;
 }
 .entry .entry-tabs [aria-pressed="true"] {
-  background: #2b333b;
+  background: transparent;
   color: var(--color-foreground);
 }
 .entry-card label {
@@ -159,4 +159,179 @@ main.auth-screen {
   .auth-wordmark {
     font-size: 18px;
   }
+}
+.settings .secret-field {
+  margin-top: 16px;
+}
+.settings .secret-field label {
+  margin: 0 0 8px;
+}
+.secret-field > div {
+  position: relative;
+}
+.settings .secret-field input[type] {
+  padding-right: 46px;
+}
+.settings .secret-field button {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  color: #c1cbd6;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+}
+.settings small.invalid {
+  color: #ffb4ac;
+}
+.settings input[aria-invalid="true"] {
+  border-color: #f58f86;
+}
+.strength {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.strength i {
+  flex: 1;
+  height: 4px;
+  background: #37404c;
+  border-radius: 8px;
+  transition: background 0.18s;
+}
+.strength i:first-child {
+  background: #ff9e91;
+}
+.strength[data-score="2"] i:nth-child(-n + 2) {
+  background: #ffca73;
+}
+.strength[data-score="3"] i {
+  background: var(--color-accent);
+}
+.strength small {
+  margin: 0 0 0 6px;
+}
+.initials {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  background: #283b24;
+  color: var(--color-accent);
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 650;
+}
+.profile-name,
+.setup-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.profile-name {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.profile-name strong {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.profile-name form {
+  min-width: 0;
+  flex: 1 1 210px;
+}
+.settings dialog.setup {
+  background: var(--color-surface);
+  border: 1px solid #384338;
+  border-radius: 22px;
+  max-width: min(440px, 94vw);
+  max-height: 92dvh;
+  padding: clamp(18px, 5vw, 30px);
+}
+.setup-step {
+  color: var(--color-accent);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  font-weight: 650;
+  margin-bottom: 18px;
+}
+.settings .setup h2 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.setup p {
+  color: #c4cbd4;
+}
+.setup label {
+  margin-top: 14px;
+}
+.settings .setup .backup-buttons button.accent {
+  background: var(--color-accent);
+  color: #1a2914;
+}
+.setup-code {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  border-radius: 12px;
+  background: #0b0d10;
+  color: var(--color-accent);
+  font-size: 17px;
+  line-height: 1.65;
+}
+.auth-screen:has(.setup) .auth-story {
+  visibility: hidden;
+}
+.auth-screen:has(.setup) .entry-local {
+  display: none;
+}
+.entry-tabs {
+  position: relative;
+  isolation: isolate;
+}
+.entry-tabs:before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc(50% - 6px);
+  border-radius: 10px;
+  background: #2b333b;
+  z-index: -1;
+  transition: transform 0.22s ease;
+}
+.entry-tabs:has(button:last-child[aria-pressed="true"]):before {
+  transform: translateX(calc(100% + 4px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-tabs:before,
+  .strength i {
+    transition: none;
+  }
+}
+.identity {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: 19vw;
+  color: var(--color-foreground);
+}
+.identity > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.identity .initials {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
 }

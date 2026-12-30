@@ -45,6 +45,16 @@ async function query<T>(command: Operation, schema: z.ZodType<T>): Promise<T> {
   return schema.parse(await response.json());
 }
 
+async function issueRecovery(guard: { id: string; digest: string; verifier: string }) {
+  const code = randomBytes(16).toString("hex");
+  const expires = Date.now() + 365 * 86400_000;
+  const created = await query(
+    { op: "rotate", ...guard, codeHash: sha(code), expires },
+    ownerRow,
+  );
+  return created ? { code: code.match(/.{4}/g)!.join("-"), expires } : null;
+}
+
 async function allowed(req: NextRequest, name: string, destination?: string) {
   // Use only the platform-supplied address when deployed on Vercel.
   const address = process.env.VERCEL
@@ -294,15 +304,8 @@ export async function POST(req: NextRequest) {
         return reply(200);
       }
       if (cmd.action === "rotate") {
-        const code = randomBytes(16).toString("hex");
-        const expires = Date.now() + 365 * 86400_000;
-        const created = await query(
-          { op: "rotate", ...guard, codeHash: sha(code), expires },
-          ownerRow,
-        );
-        return created
-          ? reply(200, { code: code.match(/.{4}/g)!.join("-"), expires })
-          : reply(401);
+        const recovery = await issueRecovery(guard);
+        return recovery ? reply(200, recovery) : reply(401);
       }
       const removed = await query(
         { op: "delete", ...guard, username: cmd.username },
@@ -364,7 +367,15 @@ export async function POST(req: NextRequest) {
       ownerRow,
     );
     if (!issued) return reply(401);
-    const response = reply(200);
+    // Registration already succeeded. Keep the session if code issuance fails.
+    const registration = cmd.action === "register"
+      ? {
+          id,
+          recovery: await issueRecovery({ id, digest: sha(fresh), verifier })
+            .catch(() => null),
+        }
+      : {};
+    const response = reply(200, registration);
     response.cookies.set(cookie, fresh, { ...options, maxAge: ttl });
     return response;
   } catch (error) {

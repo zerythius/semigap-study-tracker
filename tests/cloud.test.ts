@@ -230,6 +230,28 @@ test("readiness checks the database marker and reset trigger", async () => {
   store.db.exec("DROP TRIGGER revoke_on_password_change");
   expect(await privateQuery({ op: "ready" })).toBeNull();
 });
+test("registration issues a private single-use code that login never repeats", async () => {
+  const response = await send(signup);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  const { recovery, id } = await response.json();
+  expect(recovery.code).toHaveLength(39);
+  const stored = store.db.prepare("SELECT owner, digest FROM recovery_codes").get();
+  expect(stored?.owner).toBe(id);
+  expect(stored?.digest).not.toBe(recovery.code.replaceAll("-", ""));
+  expect(await (await send(login)).json()).toEqual({});
+  expect((await send(reset(recovery.code))).status).toBe(200);
+  expect((await send(reset(recovery.code))).status).toBe(401);
+});
+
+test("registration keeps the new session if recovery issuance fails", async () => {
+  store.db.exec("CREATE TRIGGER block_code BEFORE INSERT ON recovery_codes BEGIN SELECT RAISE(IGNORE); END");
+  const response = await send(signup);
+  expect(response.status).toBe(200);
+  const account = await response.json();
+  expect(account.recovery).toBeNull();
+  expect((await profile(response.headers.get("set-cookie")!.split(";")[0])).id).toBe(account.id);
+});
+
 test("rotation replaces the previous code, stores only its digest and enforces expiry", async () => {
   const cookie = await auth();
   const first = await rotate(cookie);
@@ -321,9 +343,8 @@ test("deletion removes the account, recovery entry and all its sessions while pr
   expect((await send(read, b)).status).toBe(401);
   expect((await send(read, other)).status).toBe(200);
   expect((await send(reset(code))).status).toBe(401);
-  expect(store.db.prepare("SELECT * FROM recovery_codes").all()).toHaveLength(
-    0,
-  );
+  const remaining = store.db.prepare("SELECT owner FROM recovery_codes").all();
+  expect(remaining).toEqual([{ owner: (await profile(other)).id }]);
   expect(store.db.prepare("SELECT * FROM sessions").all()).toHaveLength(1);
   expect((await send(login)).status).toBe(401);
 });

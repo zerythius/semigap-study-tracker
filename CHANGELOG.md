@@ -1,5 +1,11 @@
 # Release notes
 
+## v2.4.0-beta.2 · Authentication and onboarding
+
+- Check username format and confirm passwords during registration. Add password visibility controls and local strength feedback.
+- Show a single-use recovery code after registration, with a fallback to account settings if issuance fails.
+- Set a nickname, UTBK date and weekly goal in one optional step. Derive avatar initials from the display name.
+
 ## v2.4.0-beta.1 · Public sign-in
 
 - Show sign-in, registration and offline account recovery before opening a synced dashboard. Return to the sign-in page on logout.

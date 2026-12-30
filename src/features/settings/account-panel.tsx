@@ -1,3 +1,11 @@
+import { CredentialFields } from "./credential-fields";
+import {
+  Onboarding,
+  registration,
+  issuedCode,
+  type Registration,
+} from "./onboarding";
+import { ProfileName } from "./profile-name";
 import { EmailPanel } from "./email-panel";
 import {
   Cloud,
@@ -8,19 +16,13 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { changeAccount, useAccount } from "../../providers/account";
-import {
-  credentials,
-  passwordLimits,
-  recovery,
-  recoveryCode,
-} from "../../domain/cloud";
+import { credentials, passwordLimits, recovery } from "../../domain/cloud";
 import type { StudyData } from "../../domain/study";
 import type { Ready } from "../../providers/study-provider";
 import { LocalStorageRepository } from "../../storage/local-storage";
 import { z } from "zod";
 import { CloudError, request } from "../../storage/cloud";
 
-const issuedCode = z.object({ code: recoveryCode, expires: z.int() });
 type Dialog = keyof typeof titles;
 const titles = {
   rotate: "Buat kode pemulihan",
@@ -62,6 +64,7 @@ export function AccountPanel({
     expected: StudyData;
   }>();
   const [issued, setIssued] = useState<z.infer<typeof issuedCode>>();
+  const [created, setCreated] = useState<Registration>();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -153,7 +156,17 @@ export function AccountPanel({
           return setError(
             `Gunakan 3–32 huruf Latin, angka, atau garis bawah untuk nama dan ${passwordLimits.minLength}–${passwordLimits.maxLength} karakter untuk kata sandi.`,
           );
-        await changeAccount(input.data);
+        if (
+          mode === "register" &&
+          input.data.password !== fields.get("confirm")
+        )
+          return setError("Kata sandi belum sama.");
+        const result = await changeAccount(input.data);
+        if (mode === "register") {
+          ref.current?.close();
+          setCreated(registration.parse(result));
+          return;
+        }
       }
       if (entry && mode === "reset") setMode("login");
       ref.current?.close();
@@ -163,6 +176,13 @@ export function AccountPanel({
       setBusy(false);
     }
   }
+  if (created)
+    return (
+      <Onboarding
+        account={created}
+        clearCode={() => setCreated({ ...created, recovery: null })}
+      />
+    );
   if (entry) {
     const signup = mode === "register";
     const reset = mode === "reset";
@@ -184,7 +204,7 @@ export function AccountPanel({
           {reset
             ? "Gunakan kode pemulihan yang kamu simpan. Perangkat lain akan keluar."
             : signup
-              ? "Buat kode pemulihan di Pengaturan setelah mendaftar."
+              ? "Simpan progres dan lanjutkan di perangkat lain."
               : "Lanjutkan belajar dari perangkat mana pun."}
         </p>
         <div className="entry-tabs">
@@ -205,6 +225,7 @@ export function AccountPanel({
         </div>
         <form
           key={mode}
+          onInput={() => setError("")}
           onSubmit={(e) => {
             e.preventDefault();
             if (!busy) void submit(new FormData(e.currentTarget));
@@ -305,6 +326,9 @@ export function AccountPanel({
         )}
       </div>
       {notice && <p role="status">{notice}</p>}
+      {account && state && (
+        <ProfileName state={state} username={account.username} />
+      )}
       <EmailPanel account={account} />
       {!open && error && <p role="alert">{error}</p>}
       <dialog
@@ -350,6 +374,7 @@ export function AccountPanel({
         ) : (
           <form
             key={mode + String(open)}
+            onInput={() => setError("")}
             onSubmit={(e) => {
               e.preventDefault();
               void submit(new FormData(e.currentTarget));
@@ -392,7 +417,7 @@ export function AccountPanel({
                   ) : mode === "reset" ? (
                     "Masukkan kode yang kamu simpan sebelumnya. Mengganti kata sandi akan mengeluarkan semua perangkat."
                   ) : mode === "register" ? (
-                    "Simpan kata sandi dengan aman. Setelah masuk, siapkan pemulihan akun di Pengaturan."
+                    "Setelah mendaftar, simpan kode pemulihan akunmu."
                   ) : (
                     "Data lokal tetap di perangkat ini sampai kamu memilih untuk menyalinnya."
                   )}
@@ -427,23 +452,6 @@ export function AccountPanel({
 function AccountFields({ mode }: { mode: Dialog }) {
   return (
     <>
-      {mode !== "rotate" && (
-        <label>
-          {mode === "delete" ? "Ketik nama pengguna tanpa @" : "Nama pengguna"}
-          <input
-            autoComplete={mode === "delete" ? "off" : "username"}
-            name="username"
-            required
-            minLength={3}
-            maxLength={32}
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-        </label>
-      )}
-      {mode === "register" && (
-        <small>3–32 huruf Latin, angka, atau garis bawah.</small>
-      )}
       {mode === "reset" && (
         <label>
           Kode pemulihan
@@ -456,23 +464,7 @@ function AccountFields({ mode }: { mode: Dialog }) {
           />
         </label>
       )}
-      <label>
-        {mode === "reset" ? "Kata sandi baru" : "Kata sandi"}
-        <input
-          type="password"
-          autoComplete={
-            mode === "register" || mode === "reset"
-              ? "new-password"
-              : "current-password"
-          }
-          name="password"
-          required
-          {...passwordLimits}
-        />
-      </label>
-      <small>
-        {passwordLimits.minLength}–{passwordLimits.maxLength} karakter.
-      </small>
+      <CredentialFields mode={mode} />
     </>
   );
 }
