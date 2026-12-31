@@ -33,7 +33,7 @@
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  border: 1px solid #31443a;
+  border: 1px solid #414567;
   border-radius: 24px;
   display: flex;
   align-items: center;
@@ -41,12 +41,7 @@
   justify-content: space-between;
   gap: 24px;
   padding: 32px 12px 40px;
-  background: radial-gradient(
-    ellipse at 50% 92%,
-    #52715a,
-    #1c382f 62%,
-    #10201d
-  );
+  background: #181c35;
 }
 .timer-stage:before {
   content: "";
@@ -54,12 +49,12 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(#11231f 0%, #11231ff5 28%, #11231f55 74%, #0b1d19 100%),
-    url(/ridge.svg) 29% bottom / auto 74% no-repeat;
+    linear-gradient(#181c35 26%, #171b35cf 52%, #11182d85 80%, #10172a 100%),
+    url(/ridge.svg) 65% bottom / auto 74% no-repeat;
   opacity: 0.8;
 }
 .phases {
-  background: #0a1916a6;
+  background: #0d1023cc;
   padding: 4px;
   border-radius: 14px;
   gap: 2px;
@@ -72,11 +67,11 @@
   padding-inline: 16px;
 }
 .phases button {
-  color: #bfcac5;
+  color: #c5cada;
 }
 .phases button[aria-pressed="true"] {
   color: #d8ffb1;
-  background: #2a4334;
+  background: #333950;
 }
 .timer-status {
   height: 52px;
@@ -98,7 +93,7 @@
   justify-items: center;
   container-type: inline-size;
   border-radius: 50%;
-  background: #0c221edb;
+  background: #10142be6;
   box-shadow: 0 0 65px #c5ff8020;
 }
 .dial svg {
@@ -128,7 +123,7 @@
 }
 .timer-controls button {
   justify-content: center;
-  background: #182e29;
+  background: #232943;
   border: 1px solid #ffffff38;
   min-height: 50px;
   font-weight: 550;
@@ -214,7 +209,7 @@
 @media (hover: hover) {
   .timer-controls button:not(:disabled):hover,
   .phases button:hover {
-    background: #385644;
+    background: #394264;
   }
   .timer-controls .start:not(:disabled):hover {
     background: #d6ffac;
