@@ -1,0 +1,75 @@
+.pwa-entry {
+  text-align: center;
+  margin: 8px auto 0;
+  max-width: 36ch;
+}
+.settings .pwa-install,
+.pwa-help summary {
+  cursor: pointer;
+  padding: 11px 0;
+  color: var(--color-accent);
+  font-size: 14px;
+  min-height: 44px;
+}
+.pwa-entry .pwa-install {
+  margin-inline: auto;
+}
+.pwa-help summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.pwa-card p,
+.pwa-help p {
+  margin: 8px 0;
+  line-height: 1.55;
+}
+.pwa-update {
+  position: fixed;
+  z-index: 50;
+  inset: auto 16px max(24px, env(safe-area-inset-bottom)) auto;
+  width: min(350px, 100% - 32px);
+  border-radius: 18px;
+  padding: 16px 20px 10px;
+  background: #1c2422;
+  border: 1px solid #43564b;
+  box-shadow: 0 12px 48px #0006;
+  font-size: 14px;
+}
+.pwa-update button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 16px;
+  color: var(--color-accent);
+}
+.offline-note {
+  color: #ffcb99;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .pwa-update {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+main.offline-gate {
+  max-width: 480px;
+  margin: 12vh auto;
+  padding: 24px;
+}
+.offline-gate p {
+  margin: 12px 0;
+  color: var(--color-muted);
+}
+.offline-gate button {
+  min-height: 44px;
+  color: var(--color-accent);
+}
+.offline-gate p button {
+  padding: 10px 14px;
+  color: #142506;
+  background: var(--color-accent);
+  border-radius: 12px;
+  font-weight: 600;
+}

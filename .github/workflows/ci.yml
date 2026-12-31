@@ -63,3 +63,4 @@ jobs:
           for engine in chromium firefox webkit; do
             python tests/cloud_browser.py "$engine"
           done
+          python tests/pwa_browser.py

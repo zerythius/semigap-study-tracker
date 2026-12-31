@@ -45,7 +45,17 @@ Open **Jadwal** and select a day or use the arrow keys. Choose **Tambah jadwal**
 
 Older v2 backups load with an empty schedule. New JSON exports include schedules. Back up before importing, since import replaces the active dataset.
 
-## Accounts · v2.4.0-beta.3
+## Install and study offline · v2.5.0
+
+Open Semigap online first. Use **Pasang Semigap** on the welcome page or under **Pengaturan → Aplikasi Semigap**. If the browser does not offer an install prompt, open **Cara memasang Semigap** for the Chrome and Safari steps. The operating system controls launch screens and shortcut availability.
+
+Wait for **Siap digunakan offline** before disconnecting. If the account service is unreachable, select **Gunakan data lokal tanpa sinkronisasi**. This opens the device log. An existing cloud session needs connectivity to save changes. Reload after reconnecting to return to the normal account check. Offline edits are never uploaded automatically. Download a JSON backup before clearing site data.
+
+Next.js generates the versioned worker immediately after compilation. On installation it checks the public shell marker on five static HTML pages and caches them with the public build assets, icons, manifest and dashboard illustration. Production requests omit credentials. Protected previews use same-origin credentials for Vercel access. Navigations try the network first. Account requests, API responses and Next router payloads are never written to Cache Storage. **Nanti** defers an available update, while **Perbarui aplikasi** activates it and reloads this tab. Save open drafts first.
+
+Run `npm run build` to generate `public/sw.js` before `npm start`. The worker is disabled during development. CI runs `python tests/pwa_browser.py` against the local production server and disposable Worker. The test briefly replaces the generated worker to exercise a second version, then restores it.
+
+## Accounts
 
 The dashboard greets you in your study time zone. Daily guidance splits the remaining weekly target at the start of each day across the days left, then deducts today’s sessions and rounds up to whole minutes. Adjust your nickname and avatar color under **Pengaturan → Ubah profil**.
 
@@ -83,7 +93,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). For a production build run `npm run build` followed by `npm start`. On Vercel select Next.js and use the repository root with the default build settings. For other hosts set `SITE_URL` to the public origin before building so social previews use the correct URL.
+Open [localhost:3000](http://localhost:3000). For a production build run `npm run build` followed by `npm start`. On Vercel select Next.js and use the repository root with the checked-in build command. For other hosts set `SITE_URL` to the public origin before building so social previews use the correct URL.
 
 ## Architecture
 

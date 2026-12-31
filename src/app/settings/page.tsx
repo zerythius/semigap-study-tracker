@@ -1,4 +1,5 @@
 "use client";
+import { InstallControl } from "@/features/pwa/provider";
 import { useEffect, useState } from "react";
 import { Target, Timer, Volume2 } from "lucide-react";
 import { useDemo, useStudy, type Ready } from "@/providers/study-provider";
@@ -260,6 +261,7 @@ export default function Settings() {
           <Preferences state={state} />
         </div>
         <div>
+          <InstallControl />
           <Categories state={state} />
           {!demo && <Backup state={state} />}
         </div>

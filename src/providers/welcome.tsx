@@ -1,3 +1,4 @@
+import { InstallControl } from "@/features/pwa/provider";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { AccountPanel } from "../features/settings/account-panel";
@@ -35,6 +36,7 @@ export function Welcome({ openLocal }: { openLocal?: () => void }) {
 
       <div className="settings entry">
         <AccountPanel entry />
+        <InstallControl compact />
         {openLocal && (
           <button className="entry-local" onClick={openLocal}>
             Buka data lokal di perangkat ini
