@@ -1,4 +1,5 @@
 import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { buildWorker } from "./scripts/build-worker.mjs";
 import { checkDeployment } from "./cloudflare/check.mjs";
 
 export default async function config(phase) {
@@ -33,6 +34,7 @@ export default async function config(phase) {
   // Only the flag is compiled into the app. A mismatched preview cannot call the API.
   return {
     headers,
+    compiler: { runAfterProductionCompile: buildWorker },
     env: { SEMIGAP_CLOUD_BUILD: enabled ? "enabled" : "disabled" },
   };
 }

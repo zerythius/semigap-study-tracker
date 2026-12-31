@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Download, RefreshCw } from "lucide-react";
+import { startedOffline } from "./connectivity";
 import "./pwa.css";
 
 type InstallEvent = Event & {
@@ -47,7 +48,8 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       event.preventDefault();
       setPrompt(event as InstallEvent);
     };
-    const connection = () => setOffline(!navigator.onLine);
+    const connection = (event?: Event) =>
+      setOffline(event ? !navigator.onLine : startedOffline());
     const update = () => {
       if (navigator.onLine && document.visibilityState === "visible")
         void registration?.update().catch(() => {});

@@ -48,7 +48,10 @@ def check(browser):
     button("Simpan sesi").click()
     expect(page.locator(".total strong")).to_have_text("25 mnt")
     expect(page.locator(".activity svg").first).to_be_visible()
+    # Keep real network requests blocked, even if the OS reports a connection.
+    page.add_init_script("Object.defineProperty(navigator, 'onLine', {value: true})")
     page.reload(wait_until="domcontentloaded")
+    assert page.evaluate("navigator.onLine")
     expect(page.locator(".total strong")).to_have_text("25 mnt")
     page.get_by_role("link", name="Fokus", exact=True).click()
     expect(button("Pomodoro")).to_be_visible()
@@ -107,9 +110,13 @@ def check_cache(page):
         const cache = await caches.open(keys[0]);
         return (await cache.keys()).map(r => r.url);
     }""")
-    assert len(urls) > 5
+    routes = {origin + path for path in ["/", "/focus", "/schedule", "/sessions", "/settings"]}
+    assert routes.issubset(urls)
+    for route in routes:
+        html = page.evaluate("async url => (await caches.match(url, {ignoreVary:true})).text()", route)
+        assert 'name="semigap-shell"' in html and "Latihan tanpa koneksi" not in html
     for url in urls:
-        assert url.startswith(origin + "/_next/static/") or url in {
+        assert url.startswith(origin + "/_next/static/") or url in routes or url in {
             origin + "/" + name for name in ["ridge.svg", "manifest.webmanifest",
                 "semigap-192.png", "semigap-180.png", "semigap-512.png"]
         }, url

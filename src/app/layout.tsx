@@ -22,6 +22,7 @@ export const metadata: Metadata = {
       (host ? `https://${host}` : "http://localhost:3000"),
   ),
   title: "Semigap Study Tracker",
+  other: { "semigap-shell": "public-v1" },
   icons: { apple: "/semigap-180.png" },
   appleWebApp: { capable: true, title: "Semigap", statusBarStyle: "black" },
   description: "Catat waktu belajar dan pantau progres mingguanmu.",

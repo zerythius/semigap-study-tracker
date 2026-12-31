@@ -7,16 +7,32 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(cacheName);
       try {
-        await cache.addAll(
-          bundle.assets.map(
-            (path) =>
-              new Request(path, {
-                credentials: "omit",
-                cache: "reload",
-                redirect: "error",
-              }),
-          ),
+        // Protected previews need the deployment cookie. Public installs
+        // always request anonymous pages, even when an account is signed in.
+        const options = {
+          credentials: bundle.preview ? "same-origin" : "omit",
+          cache: "reload",
+          redirect: "error",
+        };
+        const pages = await Promise.all(
+          bundle.routes.map(async (path) => {
+            const response = await fetch(path, options);
+            if (
+              !response.ok ||
+              !response.headers.get("content-type")?.startsWith("text/html") ||
+              !(await response.clone().text()).includes(
+                'name="semigap-shell" content="public-v1"',
+              )
+            ) {
+              throw Error("Invalid offline page: " + path);
+            }
+            return [path, response];
+          }),
         );
+        await cache.addAll(
+          bundle.assets.map((path) => new Request(path, options)),
+        );
+        for (const [path, response] of pages) await cache.put(path, response);
       } catch (error) {
         await caches.delete(cacheName);
         throw error;
@@ -48,17 +64,21 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const { origin, pathname } = new URL(request.url);
   if (origin !== self.location.origin) return;
-  if (request.mode === "navigate" && Object.hasOwn(bundle.pages, pathname)) {
+  if (request.mode === "navigate" && bundle.routes.includes(pathname)) {
     event.respondWith(
-      fetch(request).catch(
-        () =>
-          new Response(bundle.pages[pathname], {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "no-store",
-            },
-          }),
-      ),
+      fetch(request).catch(async (error) => {
+        const hit = await caches.match(pathname, {
+          cacheName,
+          ignoreVary: true,
+        });
+        if (!hit) throw error;
+        const headers = new Headers(hit.headers);
+        headers.set("Server-Timing", "semigap-offline");
+        headers.set("Cache-Control", "no-store");
+        headers.delete("Content-Encoding");
+        headers.delete("Content-Length");
+        return new Response(hit.body, { headers });
+      }),
     );
   } else if (assets.has(pathname)) {
     // Match deployment query strings only for known public build files.

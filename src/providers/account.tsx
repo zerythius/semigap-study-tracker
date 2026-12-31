@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { startedOffline } from "../features/pwa/connectivity";
 import { storageKey } from "../storage/local-storage";
 import type { Account } from "../domain/cloud";
 import { CloudRepository, request } from "../storage/cloud";
@@ -60,7 +61,7 @@ export function AccountBoundary({
   useEffect(() => {
     let alive = true;
     try {
-      if (navigator.onLine) sessionStorage.removeItem(offlineChoice);
+      if (!startedOffline()) sessionStorage.removeItem(offlineChoice);
     } catch {
       // Storage restrictions must not prevent account access.
     }
@@ -88,7 +89,7 @@ export function AccountBoundary({
         if (!alive) return;
         try {
           if (
-            !navigator.onLine &&
+            startedOffline() &&
             sessionStorage.getItem(offlineChoice) === "yes"
           )
             setLocal(true);
