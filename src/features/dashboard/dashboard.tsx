@@ -9,6 +9,7 @@ import {
   Flame,
   BookOpen,
   Clock3,
+  CalendarRange,
 } from "lucide-react";
 import type { Ready } from "@/providers/study-provider";
 import { useAccount } from "@/providers/account";
@@ -79,6 +80,7 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
   const date = new Date(today).toLocaleDateString("id-ID", {
     timeZone: "UTC",
     day: "numeric",
+    weekday: "long",
     month: "short",
     year: "numeric",
   });
@@ -86,13 +88,13 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
     <>
       <div className="heading dashboard-heading">
         <div className="salutation">
+          <time className="dash-date" dateTime={today}>
+            <CalendarDays size={14} aria-hidden />
+            {date}
+          </time>
           <h1>{greeting(now, data.settings.timezone, name)}</h1>
           <p>{plan.message}</p>
         </div>
-        <span className="dash-date">
-          <CalendarDays size={17} />
-          {date}
-        </span>
         <AddSession />
       </div>
       <div className="overview-banner">
@@ -119,30 +121,39 @@ export function Dashboard({ data, commit }: Pick<Ready, "data" | "commit">) {
               <b>{Math.floor((week * 100) / target)}%</b>
             </div>
           </div>
-          <Link
-            href={studyPath(
-              plan.remaining >= 1440 ? "/settings" : "/focus",
-              demo,
-            )}
-            className="daily-plan"
-          >
-            <Play size={15} aria-hidden />
-            {week >= target
-              ? "Mulai sesi tambahan"
-              : !plan.remaining
-                ? "Porsi hari ini terpenuhi · Fokus lagi"
-                : plan.remaining >= 1440
-                  ? "Tinjau kembali target mingguan"
-                  : "Saran hari ini · " +
-                    duration(plan.remaining * 60) +
-                    " lagi"}
-          </Link>
+          <div className="plan-row">
+            <Link
+              href={studyPath(
+                plan.remaining >= 1440 ? "/settings" : "/focus",
+                demo,
+              )}
+              className="daily-plan"
+              aria-describedby="plan-hint"
+            >
+              <Play size={15} aria-hidden />
+              {plan.remaining >= 1440 ? "Tinjau target" : "Mulai fokus"}
+            </Link>
+            <span className="plan-hint" id="plan-hint">
+              {week >= target
+                ? "Sesi tambahan"
+                : !plan.remaining
+                  ? "Porsi hari ini terpenuhi"
+                  : plan.remaining >= 1440
+                    ? "Sesuaikan target mingguan"
+                    : "Hari ini · " + duration(plan.remaining * 60) + " lagi"}
+            </span>
+          </div>
         </section>
         <Countdown data={data} commit={commit} today={today} />
       </div>
       <div className="metrics">
         <div>
           <Clock3 />
+          <span>Hari ini</span>
+          <strong>{duration(stats.daily.get(today)?.seconds ?? 0)}</strong>
+        </div>
+        <div>
+          <CalendarRange />
           <span>Bulan ini</span>
           <strong>{duration(month)}</strong>
         </div>

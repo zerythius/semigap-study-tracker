@@ -95,7 +95,14 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             <PanelLeft size={19} />
           </button>
-          <span className="mobile-brand">Semigap</span>
+          <span className="mobile-brand">
+            <span className="logo" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+            Semigap
+          </span>
           <span className="crumb">
             {display ? (
               <span className="identity">
@@ -113,7 +120,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <span>{display}</span>
               </span>
             ) : (
-              "Study Tracker"
+              routes.find((route) => route.path === path)?.title
             )}
           </span>
           <TimerIndicator />
@@ -136,7 +143,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <FlaskConical size={20} aria-hidden />
               <div>
                 <strong>Mode demo</strong>
-                <p>Data contoh direset saat keluar atau memuat ulang.</p>
+                <p>Data direset saat keluar atau muat ulang.</p>
               </div>
               <Link href="/" className="demo-link">
                 <LogOut size={16} aria-hidden /> Keluar demo
