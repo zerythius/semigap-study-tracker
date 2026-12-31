@@ -1,5 +1,11 @@
 # Release notes
 
+## v2.5.0 · Progressive Web App
+
+- Install Semigap with standalone display, Android and Apple icons, and quick access to Focus, Schedule and Overview.
+- Open the separate device log offline after the first online visit.
+- Show offline status and let the user defer updates until drafts are saved.
+
 ## v2.4.0-beta.3 · Dashboard personalization
 
 - Personalize greetings, avatar colors and streak guidance.

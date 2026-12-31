@@ -1,5 +1,6 @@
 "use client";
 
+import { NetworkNotice } from "@/features/pwa/provider";
 import { useAccount } from "@/providers/account";
 import { initials } from "@/features/settings/profile";
 import { studyPath, useDemo, useStudy } from "@/providers/study-provider";
@@ -142,6 +143,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             </section>
           )}
+          {!demo && <NetworkNotice account={Boolean(account)} />}
           {warning && (
             <p role="alert" className="sync-warning">
               {warning}

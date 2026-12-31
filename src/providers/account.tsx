@@ -45,6 +45,8 @@ export async function changeAccount(
   window.location.reload();
 }
 
+const offlineChoice = "semigap:local-visit";
+
 export function AccountBoundary({
   children,
   signedOut,
@@ -57,6 +59,11 @@ export function AccountBoundary({
   const [repo, setRepo] = useState<CloudRepository | null | "error">();
   useEffect(() => {
     let alive = true;
+    try {
+      if (navigator.onLine) sessionStorage.removeItem(offlineChoice);
+    } catch {
+      // Storage restrictions must not prevent account access.
+    }
     const channel =
       typeof BroadcastChannel === "function"
         ? new BroadcastChannel(channelName)
@@ -78,7 +85,17 @@ export function AccountBoundary({
         setRepo(result);
       },
       () => {
-        if (alive) setRepo("error");
+        if (!alive) return;
+        try {
+          if (
+            !navigator.onLine &&
+            sessionStorage.getItem(offlineChoice) === "yes"
+          )
+            setLocal(true);
+        } catch {
+          // Ask again if the tab could not remember the choice.
+        }
+        setRepo("error");
       },
     );
     return () => {
@@ -90,21 +107,28 @@ export function AccountBoundary({
     if (local || (repo && repo !== "error"))
       document.getElementById("content")?.focus({ preventScroll: true });
   }, [repo, local]);
+  function openLocal() {
+    try {
+      sessionStorage.setItem(offlineChoice, "yes");
+    } catch {
+      // The current page still works without session storage.
+    }
+    setLocal(true);
+  }
   if (local) return children(null);
-  if (repo === null)
-    return signedOut(hasRecords ? () => setLocal(true) : undefined);
+  if (repo === null) return signedOut(hasRecords ? openLocal : undefined);
   if (repo === undefined)
     return <main role="status">Memuat data belajar…</main>;
   if (repo === "error")
     return (
-      <main>
+      <main className="offline-gate">
         <h1>Akun belum bisa dimuat</h1>
         <p>Periksa koneksi internet. Data di perangkat tetap utuh.</p>
         <button className="back" onClick={() => location.reload()}>
           Coba lagi
         </button>
         <p>
-          <button onClick={() => setLocal(true)}>
+          <button onClick={openLocal}>
             Gunakan data lokal tanpa sinkronisasi
           </button>
         </p>

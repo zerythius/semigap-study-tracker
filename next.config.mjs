@@ -2,7 +2,20 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 import { checkDeployment } from "./cloudflare/check.mjs";
 
 export default async function config(phase) {
-  if (phase !== PHASE_PRODUCTION_BUILD) return {};
+  const headers = async () => [
+    {
+      source: "/sw.js",
+      headers: [
+        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        {
+          key: "Content-Security-Policy",
+          value: "default-src 'self'; script-src 'self'",
+        },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+    },
+  ];
+  if (phase !== PHASE_PRODUCTION_BUILD) return { headers };
   let enabled;
   try {
     enabled = await checkDeployment(process.env);
@@ -18,5 +31,8 @@ export default async function config(phase) {
     enabled = false;
   }
   // Only the flag is compiled into the app. A mismatched preview cannot call the API.
-  return { env: { SEMIGAP_CLOUD_BUILD: enabled ? "enabled" : "disabled" } };
+  return {
+    headers,
+    env: { SEMIGAP_CLOUD_BUILD: enabled ? "enabled" : "disabled" },
+  };
 }

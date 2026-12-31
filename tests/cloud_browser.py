@@ -147,7 +147,11 @@ def setup_profile(browser):
 def check(browser):
     # Account changes trigger a full reload followed by a separate session read.
     expect.set_options(timeout=20000)
-    desktop = browser.new_page(viewport={"width": 1440, "height": 1000})
+    # Keep the API-only failure simulation under Playwright routing control.
+    # The separate PWA test disconnects the network with the real worker active.
+    desktop = browser.new_page(
+        viewport={"width": 1440, "height": 1000}, service_workers="block"
+    )
     health = desktop.request.get(origin + "/api/health")
     assert health.status == 200 and health.json() == {"status": "ok"}
     assert health.headers["cache-control"] == "no-store"
